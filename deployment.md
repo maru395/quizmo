@@ -65,7 +65,7 @@ cards  (id, user_id, deck_id -> decks.id, question, answer, alt[], choices jsonb
 1. In the left sidebar click **SQL Editor**, then **New query**.
 2. Open `supabase/schema.sql` from this folder in a text editor, copy **everything**, and paste it into the SQL Editor.
 3. Click **Run**. You should see "Success. No rows returned".
-4. Check it worked: left sidebar **Table Editor**. You should see `cards` and `decks`. Both should show that RLS is enabled (there is no "RLS disabled" warning).
+4. Check it worked: left sidebar **Table Editor**. You should see `cards` and `decks`. Both should show that RLS is enabled (there is no "RLS disabled" warning). The schema also grants the `authenticated` role table access; the RLS policies still restrict each user to their own rows.
 
 If you see `relation "decks" already exists`, the schema was already run. Do not run it again.
 
@@ -184,12 +184,197 @@ GitHub Pages republishes in 1 to 2 minutes. If you do not see the change, hard r
 | The page says "Welcome back" but nothing works, or no login screen appears | `config.js` is empty or has a typo. Both values must be filled in, inside quotes. |
 | `Invalid API key` | You pasted the wrong key or added spaces. Copy the publishable key again from **Connect**. |
 | `relation "public.decks" does not exist` | Step 2 was not run. Run `schema.sql`. |
+| `permission denied for table decks` | In Supabase **SQL Editor**, run the grants below. This fixes table privileges without changing your data or RLS policies. |
+| `infinite recursion detected in policy for relation "decks"` | In Supabase **SQL Editor**, run the deck-policy repair SQL below. It keeps existing data and removes the recursive policy. |
 | `new row violates row-level security policy` | You are not signed in, or the schema was edited. Sign out, sign in, and rerun a fresh `schema.sql` on a new project if it persists. |
 | Confirmation email never arrives | Check spam. The built-in sender has strict limits. Turn **Confirm email** off (Step 3) or add custom SMTP under **Authentication**, **Emails**. |
 | Email link opens a blank page or the wrong site | Redirect URLs from Step 8 are missing or have a typo. Include the trailing `/**`. |
 | GitHub Pages shows 404 | Check Step 7: branch `main`, folder `/ (root)`, and that `index.html` is at the top level of the repo, not inside another folder. |
 | "Could not load your decks" | The project may be paused. Restore it in the Supabase dashboard, then click Try again. |
 | Changes do not show on the live site | Wait 2 minutes and hard refresh. Confirm `git push` finished without errors. |
+
+For `infinite recursion detected in policy for relation "decks"`, open Supabase **SQL Editor**, create a new query, and run:
+
+```sql
+create or replace function public.user_owns_deck(deck_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.decks d
+    where d.id = deck_id
+      and d.user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function public.user_owns_deck(uuid) from public, anon;
+grant execute on function public.user_owns_deck(uuid) to authenticated;
+
+drop policy if exists "own decks" on public.decks;
+create policy "own decks" on public.decks
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and (parent_id is null or public.user_owns_deck(parent_id))
+  );
+```
+
+The policy previously queried `decks` while checking a `decks` row, causing PostgreSQL to recurse. The helper checks parent ownership without re-entering that policy. This repair does not delete or alter existing rows.
+
+For `permission denied for table decks`, run:
+
+```sql
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.decks, public.cards to authenticated;
+```
+
+## Security checklist
+
+- `config.js` contains only the project URL and the publishable key.
+- RLS is enabled on both tables (Table Editor shows no warning).
+- No `sb_secret_...`, `service_role` key or database password is anywhere in the repo. If you ever committed one by mistake, rotate it in **Project Settings**, **API Keys** right away.
+
+## Deploying the UI/UX update (redesign)
+
+This update changes how Quizmo looks and behaves on screen. It does **not** change your database, your login setup or your Supabase project.
+
+**What changed**
+
+| File | Change |
+|---|---|
+| `style.css` | Rewritten: calm dark theme, no glow or neon colors, layout that adapts to phones, tablets, laptops and large monitors |
+| `script.js` | Screen markup only: SVG icons instead of emoji, keyboard access, dialogs that trap focus and close with Esc, mobile menu with a dimmed backdrop, new study layout. The Supabase code is untouched. |
+| `index.html` | New page title and description, theme color, icon, `?v=2` on the two file links (see Step 5) |
+| `deployment.md` | This guide |
+
+**What does not change**
+
+- `config.js`: keep your own file. Do not replace it. It already holds your Supabase URL and publishable key.
+- `supabase/schema.sql`: do not run it again. No tables or policies changed.
+- Your decks and cards are safe. Old deck colors are converted to the new softer colors on screen only, nothing is rewritten in the database.
+
+**Screen sizes the layout is built for**
+
+| Screen | Width | Layout |
+|---|---|---|
+| Phone | under 600px | Menu button opens a side drawer. Dialogs slide up from the bottom. Study buttons stay at the bottom of the screen. |
+| Tablet portrait | 600 to 860px | Drawer menu, two or more deck columns |
+| Tablet landscape, small laptop | 861 to 1199px | Narrow sidebar always visible |
+| Desktop | 1200 to 1599px | Full sidebar, content centered up to 78rem |
+| Large monitor | 1600px and up | Everything scales up in steps at 1600px, 2200px and 3000px, so text never looks tiny |
+
+### Step 1. Test on your computer first
+
+1. Open a terminal in your Quizmo folder (the one with `index.html`).
+2. Run `python3 -m http.server 5500` (on Windows try `py -m http.server 5500`).
+3. Open http://localhost:5500 and sign in.
+4. Check these, then press Ctrl+C in the terminal:
+   - Home, **My decks**, a deck with subdecks, and a deck with cards all look right.
+   - **Study** works in Flashcards and Quiz (multiple choice and typed answers).
+   - Resize the browser window narrow and wide, or press F12 and click the device icon to try a phone and a tablet. Nothing should scroll sideways.
+
+### Step 2. Make a safety copy (recommended)
+
+In a terminal inside your Quizmo folder:
+
+```
+git checkout -b ui-refresh
+```
+
+This keeps the working site on `main` while you prepare the change. GitHub Pages only publishes `main`, so nothing goes live yet.
+
+### Step 3. Replace the files
+
+Copy these four files from the update into your Quizmo folder, replacing the old ones:
+
+- `index.html`
+- `style.css`
+- `script.js`
+- `deployment.md`
+
+Leave `config.js`, `.gitignore`, `.nojekyll` and the `supabase` folder as they are.
+
+### Step 4. Commit and publish
+
+```
+git add .
+git status
+```
+
+`git status` should list only the four files above as modified. If `config.js` appears, it means it was changed. Check that it still has your Supabase values.
+
+Then:
+
+```
+git commit -m "Redesign UI and make layout responsive"
+git checkout main
+git merge ui-refresh
+git push
+```
+
+If you skipped Step 2 and are already on `main`, run only the `git commit` and `git push` lines.
+
+### Step 5. Wait for GitHub Pages, then refresh
+
+1. In your repository click **Actions**. Wait for the latest "pages build and deployment" run to turn green (1 to 2 minutes).
+2. Open your site and hard refresh: **Ctrl+Shift+R** (Windows and Linux) or **Cmd+Shift+R** (Mac).
+3. On a phone, close the tab and open the site again. If it still looks old, clear the site data in the browser settings.
+
+Browsers keep old copies of `style.css` and `script.js`. That is why `index.html` now links them as `style.css?v=2` and `script.js?v=2`. **Next time you change either file, raise the number** (`?v=3`, `?v=4`, and so on) so visitors get the new version straight away.
+
+### Step 6. Check the live site
+
+1. Sign in and confirm your decks and cards are all there.
+2. Open the site on your phone: open the menu, create a deck, add a card, start a Quiz.
+3. Open it on a tablet or a wide monitor if you have one.
+4. Press Tab on the keyboard. A white outline should move through buttons and decks.
+
+### If something looks wrong: go back
+
+To undo the redesign and return to the previous version:
+
+```
+git log --oneline
+git revert HEAD
+git push
+```
+
+`git revert HEAD` adds a new commit that undoes the last one, so you lose no history. Wait 1 to 2 minutes, then hard refresh.
+
+---
+
+## Keeping the project alive and backed up
+
+- **Pausing:** a free project pauses after 1 week without activity. Signing in at least once a week avoids it. If it pauses, open the Supabase dashboard, open the project, and click **Restore project**.
+- **Backups:** the free plan has no automatic backups. Keep your original notes and the JSON your AI generated. You can also open **Table Editor**, pick a table, and export it as CSV.
+- **Deleting your data:** deleting a deck in the app removes its subdecks and cards from the database too.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The page says "Welcome back" but nothing works, or no login screen appears | `config.js` is empty or has a typo. Both values must be filled in, inside quotes. |
+| `Invalid API key` | You pasted the wrong key or added spaces. Copy the publishable key again from **Connect**. |
+| `relation "public.decks" does not exist` | Step 2 was not run. Run `schema.sql`. |
+| `permission denied for table decks` | In Supabase **SQL Editor**, run the grants below. This fixes table privileges without changing your data or RLS policies. |
+| `new row violates row-level security policy` | You are not signed in, or the schema was edited. Sign out, sign in, and rerun a fresh `schema.sql` on a new project if it persists. |
+| Confirmation email never arrives | Check spam. The built-in sender has strict limits. Turn **Confirm email** off (Step 3) or add custom SMTP under **Authentication**, **Emails**. |
+| Email link opens a blank page or the wrong site | Redirect URLs from Step 8 are missing or have a typo. Include the trailing `/**`. |
+| GitHub Pages shows 404 | Check Step 7: branch `main`, folder `/ (root)`, and that `index.html` is at the top level of the repo, not inside another folder. |
+| "Could not load your decks" | The project may be paused. Restore it in the Supabase dashboard, then click Try again. |
+| Changes do not show on the live site | Wait 2 minutes and hard refresh. Confirm `git push` finished without errors. |
+
+For `permission denied for table decks`, run:
+
+```sql
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.decks, public.cards to authenticated;
+```
 
 ## Security checklist
 

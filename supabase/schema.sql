@@ -34,13 +34,32 @@ create index cards_user_idx   on public.cards (user_id);
 alter table public.decks enable row level security;
 alter table public.cards enable row level security;
 
+-- A policy cannot query its own table directly; use a narrowly scoped definer
+-- function to check that a subdeck's parent belongs to the current user.
+create or replace function public.user_owns_deck(deck_id uuid)
+returns boolean
+language sql
+stable
+security definer
+set search_path = ''
+as $$
+  select exists (
+    select 1
+    from public.decks d
+    where d.id = deck_id
+      and d.user_id = (select auth.uid())
+  );
+$$;
+
+revoke all on function public.user_owns_deck(uuid) from public, anon;
+grant execute on function public.user_owns_deck(uuid) to authenticated;
+
 create policy "own decks" on public.decks
   for all to authenticated
   using (user_id = (select auth.uid()))
   with check (
     user_id = (select auth.uid())
-    and (parent_id is null or exists (
-      select 1 from public.decks p where p.id = parent_id and p.user_id = (select auth.uid())))
+    and (parent_id is null or public.user_owns_deck(parent_id))
   );
 
 create policy "own cards" on public.cards
@@ -50,3 +69,8 @@ create policy "own cards" on public.cards
     user_id = (select auth.uid())
     and exists (select 1 from public.decks d where d.id = deck_id and d.user_id = (select auth.uid()))
   );
+
+-- Table privileges let authenticated users reach these tables through the API;
+-- the RLS policies above still restrict access to each user's own rows.
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.decks, public.cards to authenticated;
