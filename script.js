@@ -275,7 +275,7 @@ function dbDeck(d,pid){db(function(){return sb.from('decks').upsert({id:d.id,use
 function dbUpd(id,v){db(function(){return sb.from('decks').update(v).eq('id',id)})}
 function dbDel(t,id){db(function(){return sb.from(t).delete().eq('id',id)})}
 function dbCards(list,did){if(!sb)return;for(var i=0;i<list.length;i+=200){(function(ch){db(function(){return sb.from('cards').insert(ch.map(function(c){return{id:c.id,user_id:user.id,deck_id:did,question:c.q,answer:c.a,alt:c.alt||[],choices:c.choices||null}}))})})(list.slice(i,i+200))}}
-async function pull(t,o){var o=[],i=0,r;while(true){r=await sb.from(t).select('*').order(o||'created_at').range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)break;i+=1000}return o}
+async function pull(t,col){var o=[],i=0,r;while(true){r=await sb.from(t).select('*').order(col||'created_at').range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)break;i+=1000}return o}
 async function load(){
  if(!user){S={decks:[],recent:[],open:{}};nav={d:null,t:null,v:null};study=null;return renderAuth()}
  document.body.classList.add('solo');$('#main').innerHTML='<div class="state" role="status"><span class="spin"></span>Loading your decks…</div>';
