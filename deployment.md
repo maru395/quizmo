@@ -1,0 +1,198 @@
+# Deploying Quizmo for free (Supabase + GitHub Pages)
+
+Time needed: about 30 minutes. Cost: $0.
+
+What you get: a website at `https://YOUR-USERNAME.github.io/quizmo/` where you sign up, log in, and your decks sync to a Supabase database from any device.
+
+How the pieces fit:
+- **GitHub Pages** hosts the files (`index.html`, `style.css`, `script.js`, `config.js`). It only serves static files.
+- **Supabase** provides login (Auth) and the database (Postgres). The browser talks to it directly.
+- **Row Level Security (RLS)** in the database makes sure every user can only read and change their own decks and cards. This is what keeps the public key safe.
+
+Free plan limits (checked December 2026, they can change): Supabase free projects pause after 1 week of inactivity, allow 2 active projects, 500 MB database, 50,000 monthly active users, and have no automatic backups. GitHub Pages on a free account needs a **public** repository.
+
+---
+
+## Files in this folder
+
+| File | What it is |
+|---|---|
+| `index.html`, `style.css`, `script.js` | The app |
+| `config.js` | Your Supabase URL and publishable key (public values, safe to commit) |
+| `supabase/schema.sql` | Creates the tables and security rules |
+| `.gitignore` | Keeps secrets and junk files out of GitHub |
+| `.nojekyll` | Tells GitHub Pages to serve the files as they are |
+| `deployment.md` | This guide |
+
+---
+
+## Database design
+
+Two tables. Subdecks of any depth work by pointing a deck at its parent.
+
+```
+auth.users (managed by Supabase)
+   |  1 user has many
+   v
+decks  (id, user_id, parent_id -> decks.id, name, color, created_at)
+   |  1 deck has many
+   v
+cards  (id, user_id, deck_id -> decks.id, question, answer, alt[], choices jsonb, created_at)
+```
+
+- A top-level deck has `parent_id = null`. A subdeck has the id of its parent.
+- An identification card has `choices = null`. A multiple choice card stores its choices as a JSON array, and `answer` is the text of the correct choice.
+- `alt` holds extra accepted answers for typing (for example `FIDS`).
+- Deleting a deck deletes its subdecks and cards automatically (`on delete cascade`). Deleting a user deletes everything they own.
+- RLS policies "own decks" and "own cards" only allow rows where `user_id` equals the logged-in user. A card can only be attached to a deck the same user owns.
+- IDs are UUIDs created in the browser, so the app works instantly and saves to Supabase in the background, in order.
+- On login the app downloads all of your decks and cards once (in pages of 1000 rows). Study sessions run in the browser with no extra requests. Hearts and the "recent decks" list are not stored in the database; they stay in the browser.
+
+---
+
+## Step 1. Create the Supabase project
+
+1. Go to https://supabase.com and click **Start your project**. Sign in with GitHub or email.
+2. Click **New project**. If asked, create an **Organization** first (name it anything, plan **Free**).
+3. Fill in:
+   - **Name:** `quizmo`
+   - **Database password:** click **Generate a password**, then save it in a password manager. You will almost never need it, but it cannot be viewed again later.
+   - **Region:** pick the closest one to you (for the Philippines, **Southeast Asia (Singapore)**).
+4. Click **Create new project** and wait 1 to 2 minutes until the dashboard finishes setting up.
+
+## Step 2. Create the tables
+
+1. In the left sidebar click **SQL Editor**, then **New query**.
+2. Open `supabase/schema.sql` from this folder in a text editor, copy **everything**, and paste it into the SQL Editor.
+3. Click **Run**. You should see "Success. No rows returned".
+4. Check it worked: left sidebar **Table Editor**. You should see `cards` and `decks`. Both should show that RLS is enabled (there is no "RLS disabled" warning).
+
+If you see `relation "decks" already exists`, the schema was already run. Do not run it again.
+
+## Step 3. Configure login
+
+1. Left sidebar **Authentication**, then **Sign In / Providers** (older dashboards call it **Providers**), then open **Email**.
+2. Decide on **Confirm email**:
+   - **On (default):** new users must click a link in an email before they can sign in. The free built-in email sender is meant for testing and has strict limits, so signups can fail with a rate limit error if several people sign up quickly.
+   - **Off:** users can sign in right after signing up. Best for personal use or a class group. Toggle **Confirm email** off and click **Save**.
+3. You will set the URL rules in Step 8, after you know your site address.
+
+## Step 4. Put your project keys in config.js
+
+1. In the Supabase dashboard click **Connect** (top of the project page). Copy the **Project URL** and the **Publishable key** (starts with `sb_publishable_`). You can also find every key in **Project Settings**, then **API Keys**.
+2. Open `config.js` and paste them between the quotes:
+
+```js
+window.QUIZMO_CONFIG = {
+  SUPABASE_URL: "https://abcdefghijklmnop.supabase.co",
+  SUPABASE_PUBLISHABLE_KEY: "sb_publishable_xxxxxxxxxxxxxxxx"
+};
+```
+
+3. Never paste anything else here. In particular **never** use the **secret key** (`sb_secret_...`), the old `service_role` key, or the database password. Those bypass all security. The publishable key is meant to be public.
+
+If your dashboard only shows the older **anon** key, use it as the value instead. Supabase is replacing it with publishable keys by the end of 2026, so use the publishable key if you can create one (**Project Settings, API Keys, Create new API Keys**).
+
+## Step 5. Test on your computer
+
+Opening `index.html` by double-clicking will not work for email links, so serve the folder:
+
+1. Open a terminal in this folder.
+2. Run `python3 -m http.server 5500` (on Windows try `py -m http.server 5500`).
+3. Open http://localhost:5500 in your browser. You should see the login page.
+4. In Supabase go to **Authentication**, **URL Configuration**, and under **Redirect URLs** click **Add URL**, enter `http://localhost:5500/**`, and save.
+5. Create an account, sign in, create a deck, add a card, refresh the page. The card should still be there. In the Supabase **Table Editor** you should see the rows.
+
+Press Ctrl+C in the terminal to stop the server.
+
+## Step 6. Put the project on GitHub
+
+1. Install Git from https://git-scm.com if you do not have it. Create a free account at https://github.com.
+2. On GitHub click **+** (top right), **New repository**:
+   - **Repository name:** `quizmo`
+   - **Public** (required for free GitHub Pages)
+   - Leave **Add a README**, **.gitignore** and **license** **unchecked**. This folder already has its own `.gitignore`.
+   - Click **Create repository**.
+3. In a terminal inside this folder, run these one at a time. Replace `YOUR-USERNAME`:
+
+```
+git init
+git add .
+git status
+```
+
+4. Read the `git status` list. It should show `config.js`, `index.html`, `script.js`, `style.css`, `deployment.md`, `.gitignore`, `.nojekyll` and `supabase/schema.sql`. It must **not** show any `.env` files or `.zip` files. Those are ignored by `.gitignore`.
+5. Then run:
+
+```
+git commit -m "Quizmo"
+git branch -M main
+git remote add origin https://github.com/YOUR-USERNAME/quizmo.git
+git push -u origin main
+```
+
+When asked to sign in, use the browser window that opens, or a personal access token as the password (GitHub, Settings, Developer settings, Personal access tokens).
+
+What `.gitignore` is protecting: any `.env` file, `*.local.js`, key files (`*.pem`, `*.key`), `secrets/`, `node_modules/`, editor and OS junk, and zips. `config.js` is intentionally **not** ignored, because GitHub Pages must serve it and it only holds public values.
+
+## Step 7. Turn on GitHub Pages
+
+1. In your repository click **Settings**, then **Pages** (left sidebar).
+2. Under **Build and deployment**, set **Source** to **Deploy from a branch**.
+3. Set **Branch** to `main` and the folder to `/ (root)`, then click **Save**.
+4. Wait 1 to 2 minutes and refresh the page. A box at the top shows **Your site is live at** `https://YOUR-USERNAME.github.io/quizmo/`. Copy that address.
+
+## Step 8. Allow your site to log people in
+
+1. In Supabase go to **Authentication**, **URL Configuration**.
+2. **Site URL:** `https://YOUR-USERNAME.github.io/quizmo/`
+3. **Redirect URLs:** add `https://YOUR-USERNAME.github.io/quizmo/**` (keep the localhost one from Step 5 if you want to keep testing locally).
+4. Click **Save**.
+
+Without this step, confirmation and password reset emails link to the wrong place.
+
+## Step 9. Test the live site
+
+1. Open your GitHub Pages address.
+2. Click **Create an account**, enter an email and a password of 6+ characters.
+3. If Confirm email is on, open the email, click the link (it returns you to your site), then sign in.
+4. Create a deck, add cards, use **Add JSON** with the AI prompts, and study.
+5. Open the site on your phone and sign in. Your decks should appear.
+
+## Updating the site later
+
+Edit the files, then run:
+
+```
+git add .
+git commit -m "Describe your change"
+git push
+```
+
+GitHub Pages republishes in 1 to 2 minutes. If you do not see the change, hard refresh (Ctrl+Shift+R).
+
+## Keeping the project alive and backed up
+
+- **Pausing:** a free project pauses after 1 week without activity. Signing in at least once a week avoids it. If it pauses, open the Supabase dashboard, open the project, and click **Restore project**.
+- **Backups:** the free plan has no automatic backups. Keep your original notes and the JSON your AI generated. You can also open **Table Editor**, pick a table, and export it as CSV.
+- **Deleting your data:** deleting a deck in the app removes its subdecks and cards from the database too.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The page says "Welcome back" but nothing works, or no login screen appears | `config.js` is empty or has a typo. Both values must be filled in, inside quotes. |
+| `Invalid API key` | You pasted the wrong key or added spaces. Copy the publishable key again from **Connect**. |
+| `relation "public.decks" does not exist` | Step 2 was not run. Run `schema.sql`. |
+| `new row violates row-level security policy` | You are not signed in, or the schema was edited. Sign out, sign in, and rerun a fresh `schema.sql` on a new project if it persists. |
+| Confirmation email never arrives | Check spam. The built-in sender has strict limits. Turn **Confirm email** off (Step 3) or add custom SMTP under **Authentication**, **Emails**. |
+| Email link opens a blank page or the wrong site | Redirect URLs from Step 8 are missing or have a typo. Include the trailing `/**`. |
+| GitHub Pages shows 404 | Check Step 7: branch `main`, folder `/ (root)`, and that `index.html` is at the top level of the repo, not inside another folder. |
+| "Could not load your decks" | The project may be paused. Restore it in the Supabase dashboard, then click Try again. |
+| Changes do not show on the live site | Wait 2 minutes and hard refresh. Confirm `git push` finished without errors. |
+
+## Security checklist
+
+- `config.js` contains only the project URL and the publishable key.
+- RLS is enabled on both tables (Table Editor shows no warning).
+- No `sb_secret_...`, `service_role` key or database password is anywhere in the repo. If you ever committed one by mistake, rotate it in **Project Settings**, **API Keys** right away.

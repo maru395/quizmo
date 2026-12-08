@@ -1,0 +1,21 @@
+# Secrets: never commit these
+.env
+.env.*
+*.local.js
+secrets/
+*.pem
+*.key
+# Supabase CLI local state (only if you ever use the CLI)
+supabase/.temp/
+supabase/.branches/
+# Dependencies and build output (not used now, kept for later)
+node_modules/
+dist/
+# Editor and OS junk
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+# Downloaded zips and backups
+*.zip
+*.bak
