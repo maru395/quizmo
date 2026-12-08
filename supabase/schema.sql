@@ -34,32 +34,13 @@ create index cards_user_idx   on public.cards (user_id);
 alter table public.decks enable row level security;
 alter table public.cards enable row level security;
 
--- A policy cannot query its own table directly; use a narrowly scoped definer
--- function to check that a subdeck's parent belongs to the current user.
-create or replace function public.user_owns_deck(deck_id uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1
-    from public.decks d
-    where d.id = deck_id
-      and d.user_id = (select auth.uid())
-  );
-$$;
-
-revoke all on function public.user_owns_deck(uuid) from public, anon;
-grant execute on function public.user_owns_deck(uuid) to authenticated;
-
 create policy "own decks" on public.decks
   for all to authenticated
   using (user_id = (select auth.uid()))
   with check (
     user_id = (select auth.uid())
-    and (parent_id is null or public.user_owns_deck(parent_id))
+    and (parent_id is null or exists (
+      select 1 from public.decks p where p.id = parent_id and p.user_id = (select auth.uid())))
   );
 
 create policy "own cards" on public.cards
@@ -74,3 +55,33 @@ create policy "own cards" on public.cards
 -- the RLS policies above still restrict access to each user's own rows.
 grant usage on schema public to authenticated;
 grant select, insert, update, delete on public.decks, public.cards to authenticated;
+
+-- 4. CARD STATS: how well each card is remembered (added in the memory update).
+--    Same as supabase/card-stats.sql. Existing projects run that file instead of this one.
+create table if not exists public.card_stats (
+  card_id      uuid primary key references public.cards(id) on delete cascade,
+  user_id      uuid not null default auth.uid() references auth.users(id) on delete cascade,
+  correct      integer not null default 0 check (correct >= 0),   -- times answered right
+  missed       integer not null default 0 check (missed >= 0),    -- times answered wrong
+  streak       integer not null default 0 check (streak >= 0),    -- right answers in a row
+  last_result  smallint check (last_result in (0, 1)),            -- 1 = right, 0 = wrong
+  last_seen    timestamptz,
+  last_correct timestamptz,
+  updated_at   timestamptz not null default now()
+);
+
+create index if not exists card_stats_user_idx on public.card_stats (user_id);
+
+alter table public.card_stats enable row level security;
+
+drop policy if exists "own card stats" on public.card_stats;
+create policy "own card stats" on public.card_stats
+  for all to authenticated
+  using (user_id = (select auth.uid()))
+  with check (
+    user_id = (select auth.uid())
+    and exists (select 1 from public.cards c where c.id = card_id and c.user_id = (select auth.uid()))
+  );
+
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.card_stats to authenticated;
