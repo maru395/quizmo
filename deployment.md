@@ -381,3 +381,223 @@ grant select, insert, update, delete on public.decks, public.cards to authentica
 - `config.js` contains only the project URL and the publishable key.
 - RLS is enabled on both tables (Table Editor shows no warning).
 - No `sb_secret_...`, `service_role` key or database password is anywhere in the repo. If you ever committed one by mistake, rotate it in **Project Settings**, **API Keys** right away.
+
+## Deploying the UI/UX update (redesign)
+
+This update changes how Quizmo looks and behaves on screen. It does **not** change your database, your login setup or your Supabase project.
+
+**What changed**
+
+| File | Change |
+|---|---|
+| `style.css` | Rewritten: calm dark theme, no glow or neon colors, layout that adapts to phones, tablets, laptops and large monitors |
+| `script.js` | Screen markup only: SVG icons instead of emoji, keyboard access, dialogs that trap focus and close with Esc, mobile menu with a dimmed backdrop, new study layout. The Supabase code is untouched. |
+| `index.html` | New page title and description, theme color, icon, `?v=2` on the two file links (see Step 5) |
+| `deployment.md` | This guide |
+
+**What does not change**
+
+- `config.js`: keep your own file. Do not replace it. It already holds your Supabase URL and publishable key.
+- `supabase/schema.sql`: do not run it again. No tables or policies changed.
+- Your decks and cards are safe. Old deck colors are converted to the new softer colors on screen only, nothing is rewritten in the database.
+
+**Screen sizes the layout is built for**
+
+| Screen | Width | Layout |
+|---|---|---|
+| Phone | under 600px | Menu button opens a side drawer. Dialogs slide up from the bottom. Study buttons stay at the bottom of the screen. |
+| Tablet portrait | 600 to 860px | Drawer menu, two or more deck columns |
+| Tablet landscape, small laptop | 861 to 1199px | Narrow sidebar always visible |
+| Desktop | 1200 to 1599px | Full sidebar, content centered up to 78rem |
+| Large monitor | 1600px and up | Everything scales up in steps at 1600px, 2200px and 3000px, so text never looks tiny |
+
+### Step 1. Test on your computer first
+
+1. Open a terminal in your Quizmo folder (the one with `index.html`).
+2. Run `python3 -m http.server 5500` (on Windows try `py -m http.server 5500`).
+3. Open http://localhost:5500 and sign in.
+4. Check these, then press Ctrl+C in the terminal:
+   - Home, **My decks**, a deck with subdecks, and a deck with cards all look right.
+   - **Study** works in Flashcards and Quiz (multiple choice and typed answers).
+   - Resize the browser window narrow and wide, or press F12 and click the device icon to try a phone and a tablet. Nothing should scroll sideways.
+
+### Step 2. Make a safety copy (recommended)
+
+In a terminal inside your Quizmo folder:
+
+```
+git checkout -b ui-refresh
+```
+
+This keeps the working site on `main` while you prepare the change. GitHub Pages only publishes `main`, so nothing goes live yet.
+
+### Step 3. Replace the files
+
+Copy these four files from the update into your Quizmo folder, replacing the old ones:
+
+- `index.html`
+- `style.css`
+- `script.js`
+- `deployment.md`
+
+Leave `config.js`, `.gitignore`, `.nojekyll` and the `supabase` folder as they are.
+
+### Step 4. Commit and publish
+
+```
+git add .
+git status
+```
+
+`git status` should list only the four files above as modified. If `config.js` appears, it means it was changed. Check that it still has your Supabase values.
+
+Then:
+
+```
+git commit -m "Redesign UI and make layout responsive"
+git checkout main
+git merge ui-refresh
+git push
+```
+
+If you skipped Step 2 and are already on `main`, run only the `git commit` and `git push` lines.
+
+### Step 5. Wait for GitHub Pages, then refresh
+
+1. In your repository click **Actions**. Wait for the latest "pages build and deployment" run to turn green (1 to 2 minutes).
+2. Open your site and hard refresh: **Ctrl+Shift+R** (Windows and Linux) or **Cmd+Shift+R** (Mac).
+3. On a phone, close the tab and open the site again. If it still looks old, clear the site data in the browser settings.
+
+Browsers keep old copies of `style.css` and `script.js`. That is why `index.html` now links them as `style.css?v=2` and `script.js?v=2`. **Next time you change either file, raise the number** (`?v=3`, `?v=4`, and so on) so visitors get the new version straight away.
+
+### Step 6. Check the live site
+
+1. Sign in and confirm your decks and cards are all there.
+2. Open the site on your phone: open the menu, create a deck, add a card, start a Quiz.
+3. Open it on a tablet or a wide monitor if you have one.
+4. Press Tab on the keyboard. A white outline should move through buttons and decks.
+
+### If something looks wrong: go back
+
+To undo the redesign and return to the previous version:
+
+```
+git log --oneline
+git revert HEAD
+git push
+```
+
+`git revert HEAD` adds a new commit that undoes the last one, so you lose no history. Wait 1 to 2 minutes, then hard refresh.
+
+---
+
+## Deploying the memory update (progress, sounds, particles)
+
+This update makes Quizmo remember how well you know every card, and adds a sound and green particles when you answer correctly.
+
+**How memory works**
+
+| Label | Meaning |
+|---|---|
+| New | You have never answered this card. |
+| Learning | You have answered it, but not 3 times right in a row yet. |
+| Forgotten | You knew it before but your last answer was wrong, or you mastered it and have not reviewed it for 14 days. |
+| Mastered | 3 right answers in a row, and reviewed within the last 14 days. |
+
+- Every deck page has a **Memory** panel: a bar with the four counts and the percent mastered.
+- **Often missed** lists the cards you miss most (missed at least twice, and wrong in at least a third of your tries). **Practice weak spots** starts a quiz with only those cards and your Forgotten cards.
+- Deck tiles show a progress ring. A gold trophy replaces it when every card in the deck is mastered. A deck counts its subdecks too.
+- Each card shows its label in the card list and above the question while you study. At the end of a round you see your accuracy, how many cards you newly mastered, and which ones to look at again.
+- A correct answer plays a short chime and bursts green particles from the answer. Mastering a card, and clearing a round, play a longer chime with a bigger burst. Particles are skipped for people who turned on "reduce motion" in their device. The speaker button at the top of the study screen turns sound off and on (it remembers your choice). Phones only play sound after you have tapped something, which answering a card always does.
+
+**What changed**
+
+| File | Change |
+|---|---|
+| `script.js` | Memory tracking, sound, particles, new study summary |
+| `style.css` | Styles for the labels, Memory panel, rings and summary |
+| `index.html` | Cache number raised to `?v=3` |
+| `supabase/card-stats.sql` | New. Creates the `card_stats` table. |
+| `supabase/schema.sql` | Now also creates `card_stats` (only matters for a new project) |
+| `deployment.md` | This guide |
+
+Your decks, cards and `config.js` do not change.
+
+### Step 1. Add the memory table in Supabase
+
+1. In Supabase open **SQL Editor**, then **New query**.
+2. Open `supabase/card-stats.sql` from this folder, copy everything and paste it in.
+3. Click **Run**. You should see "Success. No rows returned".
+4. Open **Table Editor**. You should see `card_stats` with no RLS warning.
+
+Do this before or right after Step 3. Do **not** run `schema.sql` again on your existing project.
+
+If you skip this step, Quizmo still works and still remembers your progress, but only in the browser you used. It will not sync to your other devices. Open the browser console (F12) to see a note saying so. Once you run the SQL later, progress saved in each browser is uploaded the next time you sign in there.
+
+### Step 2. Test on your computer
+
+1. Run `python3 -m http.server 5500` in the Quizmo folder and open http://localhost:5500 (on Windows try `py -m http.server 5500`).
+2. Sign in, open a deck, press **Study deck**, then **Quiz**, and answer a card correctly. You should hear a chime and see green particles.
+3. Go back to the deck page. The **Memory** panel should show your progress.
+4. In Supabase **Table Editor**, open `card_stats`. There should be a row for the card you answered.
+
+### Step 3. Publish
+
+Copy the changed files into your Quizmo folder, replacing the old ones: `index.html`, `style.css`, `script.js`, `deployment.md`, `supabase/schema.sql` and the new `supabase/card-stats.sql`. Then:
+
+```
+git add .
+git status
+git commit -m "Add card memory, sounds and particles"
+git push
+```
+
+`git status` should list only those files. Wait 1 to 2 minutes for GitHub Pages, then hard refresh with **Ctrl+Shift+R** (the new `?v=3` makes browsers fetch the new files).
+
+### Step 4. Check the live site
+
+1. Sign in, study a few cards, then open the deck page and look at the Memory panel.
+2. Open the site on your phone. The same progress should appear (this proves the sync works).
+3. Turn your phone's silent switch off and check the sound.
+
+### Going back
+
+To undo this update: `git revert HEAD` then `git push`. The `card_stats` table can stay. The older version simply ignores it. To remove all remembered progress for good, run `drop table public.card_stats;` in the SQL Editor.
+
+---
+
+## Keeping the project alive and backed up
+
+- **Pausing:** a free project pauses after 1 week without activity. Signing in at least once a week avoids it. If it pauses, open the Supabase dashboard, open the project, and click **Restore project**.
+- **Backups:** the free plan has no automatic backups. Keep your original notes and the JSON your AI generated. You can also open **Table Editor**, pick a table, and export it as CSV.
+- **Deleting your data:** deleting a deck in the app removes its subdecks and cards from the database too.
+
+## Troubleshooting
+
+| Problem | Fix |
+|---|---|
+| The page says "Welcome back" but nothing works, or no login screen appears | `config.js` is empty or has a typo. Both values must be filled in, inside quotes. |
+| `Invalid API key` | You pasted the wrong key or added spaces. Copy the publishable key again from **Connect**. |
+| `relation "public.decks" does not exist` | Step 2 was not run. Run `schema.sql`. |
+| `permission denied for table decks` | In Supabase **SQL Editor**, run the grants below. This fixes table privileges without changing your data or RLS policies. |
+| `new row violates row-level security policy` | You are not signed in, or the schema was edited. Sign out, sign in, and rerun a fresh `schema.sql` on a new project if it persists. |
+| Confirmation email never arrives | Check spam. The built-in sender has strict limits. Turn **Confirm email** off (Step 3) or add custom SMTP under **Authentication**, **Emails**. |
+| Email link opens a blank page or the wrong site | Redirect URLs from Step 8 are missing or have a typo. Include the trailing `/**`. |
+| GitHub Pages shows 404 | Check Step 7: branch `main`, folder `/ (root)`, and that `index.html` is at the top level of the repo, not inside another folder. |
+| "Could not load your decks" | The project may be paused. Restore it in the Supabase dashboard, then click Try again. |
+| Changes do not show on the live site | Wait 2 minutes and hard refresh. Confirm `git push` finished without errors. |
+| Progress is not syncing between devices, and the console says to run `card-stats.sql` | The `card_stats` table does not exist yet. Run `supabase/card-stats.sql` (memory update, Step 1), then sign in again. |
+| No sound | The speaker button on the study screen is off, the phone is on silent, or the browser tab is muted. Tap the speaker button to turn it on. |
+
+For `permission denied for table decks`, run:
+
+```sql
+grant usage on schema public to authenticated;
+grant select, insert, update, delete on public.decks, public.cards to authenticated;
+```
+
+## Security checklist
+
+- `config.js` contains only the project URL and the publishable key.
+- RLS is enabled on both tables (Table Editor shows no warning).
+- No `sb_secret_...`, `service_role` key or database password is anywhere in the repo. If you ever committed one by mistake, rotate it in **Project Settings**, **API Keys** right away.
