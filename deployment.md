@@ -499,8 +499,8 @@ This update makes Quizmo remember how well you know every card, and adds a sound
 
 **How study rounds work**
 
-- Press **Study**, pick a deck and choose **Cards per round** (5, 10, 15, 20 or All cards). Your choice is remembered.
-- A round is that many cards. Cards you have forgotten or are still learning come first, and new cards fill the rest, so you never face the whole deck at once.
+- Press **Study** and pick a deck. Quizmo automatically selects a round based on how many cards still need work: about 20% of those cards, with a minimum of 5 and a maximum of 20 (or all remaining cards if fewer than 5).
+- Forgotten and Learning cards are prioritized; new cards fill the remaining places. As cards are mastered, Quizmo recalculates the round size from the remaining cards.
 - When a round ends you see a summary: accuracy, how many cards you newly mastered, a progress ring for the whole deck, and the cards you just studied with their new labels. Press **Next round** to continue or **Finish** to stop.
 - Rounds keep coming until every card in the deck is mastered. Then you get the "Every card mastered" screen.
 - A card needs 3 right answers in a row to be mastered, so each card usually comes back in 3 different rounds. A wrong answer sends the card to the back of the same round.
@@ -526,7 +526,7 @@ This update makes Quizmo remember how well you know every card, and adds a sound
 
 | File | Change |
 |---|---|
-| `script.js` | Memory tracking, sound, particles, new study summary |
+| `script.js` | Memory tracking, automatic round sizing and card selection, sound, particles, new study summary |
 | `style.css` | Styles for the labels, Memory panel, rings and summary |
 | `index.html` | Cache number raised to `?v=4` |
 | `supabase/card-stats.sql` | New. Creates the `card_stats` table. |
@@ -549,7 +549,7 @@ If you skip this step, Quizmo still works and still remembers your progress, but
 ### Step 2. Test on your computer
 
 1. Run `python3 -m http.server 5500` in the Quizmo folder and open http://localhost:5500 (on Windows try `py -m http.server 5500`).
-2. Sign in, open a deck, press **Study deck**, pick **Cards per round**, then **Quiz**, and answer a card correctly. You should hear a chime and see green particles.
+2. Sign in, open a deck, press **Study deck**, then **Quiz**, and answer a card correctly. Quizmo should automatically choose a round. You should hear a chime and see green particles.
 3. Go back to the deck page. The **Memory** panel should show your progress.
 4. In Supabase **Table Editor**, open `card_stats`. There should be a row for the card you answered.
 

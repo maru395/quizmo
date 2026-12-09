@@ -74,8 +74,8 @@ function delDeck(){closeM();sure('Delete this deck with its subdecks and cards?'
 function addMenu(){modal('<h2>Add</h2><div class="col"><button class="btn" onclick="closeM();newDeck()">New deck</button>'+(nav.d?'<button class="btn" onclick="closeM();newSub()">New subdeck</button>':'')+'<button class="btn" onclick="closeM();needDeck(addCard)">Add cards by typing</button><button class="btn" onclick="closeM();needDeck(addJson)">Add JSON</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
 function deckSel(id){return '<select id="sd">'+flat().map(function(x){return '<option value="'+x.d.id+'"'+(x.d.id===id?' selected':'')+'>'+'\u00a0\u00a0'.repeat(x.dep)+esc(x.d.name)+' ('+total(x.d)+')</option>'}).join('')+'</select>'}
 function needDeck(fn){if(nav.d)return fn();if(!S.decks.length)return info('Create a deck first.');modal('<h2>Which deck?</h2>'+deckSel()+'<div class="row"><button class="btn p" id="ok">Continue</button><button class="btn" onclick="closeM()">Cancel</button></div>');$('#ok').onclick=function(){nav.t=$('#sd').value;closeM();fn()}}
-function studyModal(){if(!S.decks.length)return info('Create a deck first.');var z=rsize();modal('<h2>Study</h2><label for="sd">Deck (includes its subdecks)</label>'+deckSel(nav.d)+'<label for="rs">Cards per round</label><select id="rs">'+[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[9999,'All cards']].map(function(x){return '<option value="'+x[0]+'"'+(x[0]===z?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select><p class="mut" style="margin:.5rem 0 0">Rounds keep going until every card is mastered.</p><div class="row"><button class="btn p" onclick="runStudy(\'flash\')">Flashcards</button><button class="btn p" onclick="runStudy(\'quiz\')">Quiz</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
-function runStudy(m){var id=$('#sd').value,z=+$('#rs').value||10;try{localStorage.setItem('quizmo-rs',String(z))}catch(e){}closeM();start(allCards(find(id).d),m,{size:z})}
+function studyModal(){if(!S.decks.length)return info('Create a deck first.');modal('<h2>Study</h2><label for="sd">Deck (includes its subdecks)</label>'+deckSel(nav.d)+'<p class="mut" style="margin:.5rem 0 0">Quizmo chooses a manageable group and prioritizes cards that need review. Rounds continue until every card is mastered.</p><div class="row"><button class="btn p" onclick="runStudy(\'flash\')">Flashcards</button><button class="btn p" onclick="runStudy(\'quiz\')">Quiz</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
+function runStudy(m){var id=$('#sd').value;closeM();start(allCards(find(id).d),m)}
 
 /* ---------- memory: what you know, what you forget ---------- */
 var MASTER=3,STALE=14*864e5,stOk=true,STL={new:'New',learn:'Learning',forgot:'Forgotten',mastered:'Mastered'},STI={new:'sprout',learn:'half',forgot:'help',mastered:'trophy'};
@@ -218,10 +218,11 @@ function imp(){
  m.className='res '+(sk.length?'no':'ok');m.textContent='Imported '+n+' cards.'+(sk.length?' Skipped '+sk.length+': '+sk.slice(0,5).join('; '):'')}
 
 /* ---------- study ---------- */
-function rsize(){var v=0;try{v=+localStorage.getItem('quizmo-rs')}catch(e){}return v||10}
 function mcount(list){return list.filter(function(x){return status(x)==='mastered'}).length}
-/* a round = up to N cards: forgotten and learning cards first (about 70%), new cards fill the rest */
-function pickRound(t){var n=t.size,live=t.pool.filter(function(c){return status(c)!=='mastered'});
+/* Round size adapts to the cards still needing work: 20%, with a 5-card floor and 20-card cap. */
+function roundSize(count){return Math.min(count,20,Math.max(5,Math.ceil(count*.2)))}
+/* Forgotten and learning cards come first; new cards fill the remaining places. */
+function pickRound(t){var live=t.pool.filter(function(c){return status(c)!=='mastered'}),n=roundSize(t.review?t.pool.length:live.length);
  if(t.review)return shuf(t.pool).slice(0,n);
  if(!live.length)return [];
  var rk={forgot:0,learn:1},old=live.filter(function(c){return status(c)!=='new'}).sort(function(a,b){return rk[status(a)]-rk[status(b)]||b.st.w-a.st.w}),nw=shuf(live.filter(function(c){return status(c)==='new'})),
@@ -229,8 +230,8 @@ function pickRound(t){var n=t.size,live=t.pool.filter(function(c){return status(
  return shuf(take.concat(nw.slice(0,n-take.length))).slice(0,n)}
 function setRound(t,c){t.q=shuf(c);t.rc=c.slice();t.total=c.length;t.done=0;t.sr=0;t.sw=0;t.up=0;t.missed=[];t.won=false}
 function start(cards,mode,o){if(!cards.length)return info('Add some cards first.');o=o||{};
- var t={mode:mode,pool:cards,size:o.size||rsize(),review:!!o.review,hearts:5,round:1,T:{sr:0,sw:0,up:0},res:null,flip:false,ch:null},c=pickRound(t);
- if(!c.length){modal('<h2>Everything is mastered</h2><p>All '+cn(cards.length)+' here are mastered. Cards come back as Forgotten after 14 days without review, or you can review them now.</p><div class="row"><button class="btn p" id="ok">Review anyway</button><button class="btn" onclick="closeM()">Close</button></div>');$('#ok').onclick=function(){closeM();start(cards,mode,{size:t.size,review:true})};return}
+ var t={mode:mode,pool:cards,review:!!o.review,hearts:5,round:1,T:{sr:0,sw:0,up:0},res:null,flip:false,ch:null},c=pickRound(t);
+ if(!c.length){modal('<h2>Everything is mastered</h2><p>All '+cn(cards.length)+' here are mastered. Cards come back as Forgotten after 14 days without review, or you can review them now.</p><div class="row"><button class="btn p" id="ok">Review anyway</button><button class="btn" onclick="closeM()">Close</button></div>');$('#ok').onclick=function(){closeM();start(cards,mode,{review:true})};return}
  study=t;setRound(t,c);setCur();render()}
 function nextRound(){var t=study,T=t.T;T.sr+=t.sr;T.sw+=t.sw;T.up+=t.up;var c=pickRound(t);if(!c.length)return exitStudy();t.round++;setRound(t,c);setCur();render()}
 function bigRing(p){var C=2*Math.PI*52;return '<div class="big" role="img" aria-label="'+p+'% of the deck mastered"><svg viewBox="0 0 120 120" width="136" height="136" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--raise)" stroke-width="12"/>'+(p?'<circle cx="60" cy="60" r="52" fill="none" stroke="var(--st-m)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 60 60)"/>':'')+'</svg><b>'+p+'%</b></div>'}
