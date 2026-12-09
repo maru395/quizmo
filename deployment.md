@@ -20,6 +20,7 @@ Free plan limits (checked December 2026, they can change): Supabase free project
 | `index.html`, `style.css`, `script.js` | The app |
 | `config.js` | Your Supabase URL and publishable key (public values, safe to commit) |
 | `supabase/schema.sql` | Creates the tables and security rules |
+| `supabase/card-stats.sql` | Adds the memory table to an existing project (safe to run more than once) |
 | `.gitignore` | Keeps secrets and junk files out of GitHub |
 | `.nojekyll` | Tells GitHub Pages to serve the files as they are |
 | `deployment.md` | This guide |
@@ -28,7 +29,7 @@ Free plan limits (checked December 2026, they can change): Supabase free project
 
 ## Database design
 
-Two tables. Subdecks of any depth work by pointing a deck at its parent.
+Two main tables. Subdecks of any depth work by pointing a deck at its parent.
 
 ```
 auth.users (managed by Supabase)
@@ -40,6 +41,7 @@ decks  (id, user_id, parent_id -> decks.id, name, color, created_at)
 cards  (id, user_id, deck_id -> decks.id, question, answer, alt[], choices jsonb, created_at)
 ```
 
+- A third table, `card_stats`, remembers how well you know each card. It has one row per card: times right, times wrong, current streak and when you last saw it.
 - A top-level deck has `parent_id = null`. A subdeck has the id of its parent.
 - An identification card has `choices = null`. A multiple choice card stores its choices as a JSON array, and `answer` is the text of the correct choice.
 - `alt` holds extra accepted answers for typing (for example `FIDS`).
@@ -495,6 +497,16 @@ git push
 
 This update makes Quizmo remember how well you know every card, and adds a sound and green particles when you answer correctly.
 
+**How study rounds work**
+
+- Press **Study**, pick a deck and choose **Cards per round** (5, 10, 15, 20 or All cards). Your choice is remembered.
+- A round is that many cards. Cards you have forgotten or are still learning come first, and new cards fill the rest, so you never face the whole deck at once.
+- When a round ends you see a summary: accuracy, how many cards you newly mastered, a progress ring for the whole deck, and the cards you just studied with their new labels. Press **Next round** to continue or **Finish** to stop.
+- Rounds keep coming until every card in the deck is mastered. Then you get the "Every card mastered" screen.
+- A card needs 3 right answers in a row to be mastered, so each card usually comes back in 3 different rounds. A wrong answer sends the card to the back of the same round.
+- If everything is already mastered, Quizmo says so and offers **Review anyway**, which runs a random review round.
+- **Practice weak spots** on a deck page uses the same rounds, but only with the cards that need work.
+
 **How memory works**
 
 | Label | Meaning |
@@ -516,7 +528,7 @@ This update makes Quizmo remember how well you know every card, and adds a sound
 |---|---|
 | `script.js` | Memory tracking, sound, particles, new study summary |
 | `style.css` | Styles for the labels, Memory panel, rings and summary |
-| `index.html` | Cache number raised to `?v=3` |
+| `index.html` | Cache number raised to `?v=4` |
 | `supabase/card-stats.sql` | New. Creates the `card_stats` table. |
 | `supabase/schema.sql` | Now also creates `card_stats` (only matters for a new project) |
 | `deployment.md` | This guide |
@@ -537,7 +549,7 @@ If you skip this step, Quizmo still works and still remembers your progress, but
 ### Step 2. Test on your computer
 
 1. Run `python3 -m http.server 5500` in the Quizmo folder and open http://localhost:5500 (on Windows try `py -m http.server 5500`).
-2. Sign in, open a deck, press **Study deck**, then **Quiz**, and answer a card correctly. You should hear a chime and see green particles.
+2. Sign in, open a deck, press **Study deck**, pick **Cards per round**, then **Quiz**, and answer a card correctly. You should hear a chime and see green particles.
 3. Go back to the deck page. The **Memory** panel should show your progress.
 4. In Supabase **Table Editor**, open `card_stats`. There should be a row for the card you answered.
 
@@ -552,7 +564,7 @@ git commit -m "Add card memory, sounds and particles"
 git push
 ```
 
-`git status` should list only those files. Wait 1 to 2 minutes for GitHub Pages, then hard refresh with **Ctrl+Shift+R** (the new `?v=3` makes browsers fetch the new files).
+`git status` should list only those files. Wait 1 to 2 minutes for GitHub Pages, then hard refresh with **Ctrl+Shift+R** (the new `?v=4` makes browsers fetch the new files).
 
 ### Step 4. Check the live site
 

@@ -74,8 +74,8 @@ function delDeck(){closeM();sure('Delete this deck with its subdecks and cards?'
 function addMenu(){modal('<h2>Add</h2><div class="col"><button class="btn" onclick="closeM();newDeck()">New deck</button>'+(nav.d?'<button class="btn" onclick="closeM();newSub()">New subdeck</button>':'')+'<button class="btn" onclick="closeM();needDeck(addCard)">Add cards by typing</button><button class="btn" onclick="closeM();needDeck(addJson)">Add JSON</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
 function deckSel(id){return '<select id="sd">'+flat().map(function(x){return '<option value="'+x.d.id+'"'+(x.d.id===id?' selected':'')+'>'+'\u00a0\u00a0'.repeat(x.dep)+esc(x.d.name)+' ('+total(x.d)+')</option>'}).join('')+'</select>'}
 function needDeck(fn){if(nav.d)return fn();if(!S.decks.length)return info('Create a deck first.');modal('<h2>Which deck?</h2>'+deckSel()+'<div class="row"><button class="btn p" id="ok">Continue</button><button class="btn" onclick="closeM()">Cancel</button></div>');$('#ok').onclick=function(){nav.t=$('#sd').value;closeM();fn()}}
-function studyModal(){if(!S.decks.length)return info('Create a deck first.');modal('<h2>Study</h2><label>Deck (includes its subdecks)</label>'+deckSel(nav.d)+'<div class="row"><button class="btn p" onclick="runStudy(\'flash\')">Flashcards</button><button class="btn p" onclick="runStudy(\'quiz\')">Quiz</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
-function runStudy(m){var id=$('#sd').value;closeM();start(allCards(find(id).d),m)}
+function studyModal(){if(!S.decks.length)return info('Create a deck first.');var z=rsize();modal('<h2>Study</h2><label for="sd">Deck (includes its subdecks)</label>'+deckSel(nav.d)+'<label for="rs">Cards per round</label><select id="rs">'+[[5,'5'],[10,'10'],[15,'15'],[20,'20'],[9999,'All cards']].map(function(x){return '<option value="'+x[0]+'"'+(x[0]===z?' selected':'')+'>'+x[1]+'</option>'}).join('')+'</select><p class="mut" style="margin:.5rem 0 0">Rounds keep going until every card is mastered.</p><div class="row"><button class="btn p" onclick="runStudy(\'flash\')">Flashcards</button><button class="btn p" onclick="runStudy(\'quiz\')">Quiz</button><button class="btn" onclick="closeM()">Cancel</button></div>')}
+function runStudy(m){var id=$('#sd').value,z=+$('#rs').value||10;try{localStorage.setItem('quizmo-rs',String(z))}catch(e){}closeM();start(allCards(find(id).d),m,{size:z})}
 
 /* ---------- memory: what you know, what you forget ---------- */
 var MASTER=3,STALE=14*864e5,stOk=true,STL={new:'New',learn:'Learning',forgot:'Forgotten',mastered:'Mastered'},STI={new:'sprout',learn:'half',forgot:'help',mastered:'trophy'};
@@ -218,17 +218,36 @@ function imp(){
  m.className='res '+(sk.length?'no':'ok');m.textContent='Imported '+n+' cards.'+(sk.length?' Skipped '+sk.length+': '+sk.slice(0,5).join('; '):'')}
 
 /* ---------- study ---------- */
-function start(cards,mode){if(!cards.length)return info('Add some cards first.');study={q:shuf(cards),mode:mode,hearts:5,total:cards.length,done:0,res:null,flip:false,ch:null,sr:0,sw:0,up:0,missed:[],won:false};setCur();render()}
+function rsize(){var v=0;try{v=+localStorage.getItem('quizmo-rs')}catch(e){}return v||10}
+function mcount(list){return list.filter(function(x){return status(x)==='mastered'}).length}
+/* a round = up to N cards: forgotten and learning cards first (about 70%), new cards fill the rest */
+function pickRound(t){var n=t.size,live=t.pool.filter(function(c){return status(c)!=='mastered'});
+ if(t.review)return shuf(t.pool).slice(0,n);
+ if(!live.length)return [];
+ var rk={forgot:0,learn:1},old=live.filter(function(c){return status(c)!=='new'}).sort(function(a,b){return rk[status(a)]-rk[status(b)]||b.st.w-a.st.w}),nw=shuf(live.filter(function(c){return status(c)==='new'})),
+  take=old.slice(0,Math.max(Math.ceil(n*.7),n-nw.length));
+ return shuf(take.concat(nw.slice(0,n-take.length))).slice(0,n)}
+function setRound(t,c){t.q=shuf(c);t.rc=c.slice();t.total=c.length;t.done=0;t.sr=0;t.sw=0;t.up=0;t.missed=[];t.won=false}
+function start(cards,mode,o){if(!cards.length)return info('Add some cards first.');o=o||{};
+ var t={mode:mode,pool:cards,size:o.size||rsize(),review:!!o.review,hearts:5,round:1,T:{sr:0,sw:0,up:0},res:null,flip:false,ch:null},c=pickRound(t);
+ if(!c.length){modal('<h2>Everything is mastered</h2><p>All '+cn(cards.length)+' here are mastered. Cards come back as Forgotten after 14 days without review, or you can review them now.</p><div class="row"><button class="btn p" id="ok">Review anyway</button><button class="btn" onclick="closeM()">Close</button></div>');$('#ok').onclick=function(){closeM();start(cards,mode,{size:t.size,review:true})};return}
+ study=t;setRound(t,c);setCur();render()}
+function nextRound(){var t=study,T=t.T;T.sr+=t.sr;T.sw+=t.sw;T.up+=t.up;var c=pickRound(t);if(!c.length)return exitStudy();t.round++;setRound(t,c);setCur();render()}
+function bigRing(p){var C=2*Math.PI*52;return '<div class="big" role="img" aria-label="'+p+'% of the deck mastered"><svg viewBox="0 0 120 120" width="136" height="136" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" stroke="var(--raise)" stroke-width="12"/>'+(p?'<circle cx="60" cy="60" r="52" fill="none" stroke="var(--st-m)" stroke-width="12" stroke-linecap="round" stroke-dasharray="'+(C*p/100).toFixed(1)+' '+C.toFixed(1)+'" transform="rotate(-90 60 60)"/>':'')+'</svg><b>'+p+'%</b></div>'}
 function setCur(){var c=study.q[0];study.res=null;study.flip=false;study.ch=c&&c.choices?shuf(c.choices):null;study.k0=c?status(c):null}
 function exitStudy(){study=null;render()}
 function rStudy(A){
- var t=study,c=t.q[0],quiz=t.mode==='quiz',r=t.res,pct=Math.round(t.done/t.total*100),hs='',i;
+ var t=study,c=t.q[0],quiz=t.mode==='quiz',r=t.res,pct=Math.round(t.done/t.total*100),hs='',i,N=t.pool.length,ms=mcount(t.pool);
  if(quiz)for(i=0;i<5;i++)hs+=ic('heart',18,i<t.hearts?'on':'off');
- var head='<div class="wrap study"><div class="top"><button class="ib" onclick="exitStudy()" aria-label="Exit study">'+ic('close')+'</button><div class="bar" role="progressbar" aria-label="Progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><span class="cnt">'+t.done+' / '+t.total+'</span>'+(quiz?'<span class="hearts" role="img" aria-label="'+t.hearts+' of 5 hearts left">'+hs+'</span>':'')+'<button class="ib sm" onclick="toggleSnd()" aria-label="'+(snd?'Turn sound off':'Turn sound on')+'" aria-pressed="'+(snd?'true':'false')+'">'+ic(snd?'vol':'mute')+'</button></div>';
+ var head='<div class="wrap study"><div class="top"><button class="ib" onclick="exitStudy()" aria-label="Exit study">'+ic('close')+'</button><div class="bar" role="progressbar" aria-label="Round progress" aria-valuemin="0" aria-valuemax="100" aria-valuenow="'+pct+'"><i style="width:'+pct+'%"></i></div><span class="cnt">'+t.done+' / '+t.total+'</span>'+(quiz?'<span class="hearts" role="img" aria-label="'+t.hearts+' of 5 hearts left">'+hs+'</span>':'')+'<button class="ib sm" onclick="toggleSnd()" aria-label="'+(snd?'Turn sound off':'Turn sound on')+'" aria-pressed="'+(snd?'true':'false')+'">'+ic(snd?'vol':'mute')+'</button></div><div class="rnd">'+(t.review?'Review round ':'Round ')+t.round+', '+ms+' of '+N+' mastered</div>';
  if(!c){
-  var tot=t.sr+t.sw,acc=tot?Math.round(t.sr/tot*100):100;
-  A.innerHTML=head+'<div class="stage"><div class="fc done">'+ic('check',40)+'All '+cn(t.total)+' cleared.</div><div class="sum"><div><b>'+acc+'%</b><span>correct</span></div><div><b>'+t.up+'</b><span>newly mastered</span></div><div><b>'+t.sw+'</b><span>missed</span></div></div>'+(t.missed.length?'<div class="again"><h3>Worth another look</h3><ul>'+t.missed.slice(0,6).map(function(x){return '<li>'+esc(x.q)+'</li>'}).join('')+'</ul></div>':'')+'</div><div class="dock"><button class="btn p" onclick="exitStudy()">Back</button></div></div>';
-  if(!t.won&&tot){t.won=true;setTimeout(function(){sfx('win');var o=origin('.fc');burst(o.x,o.y,70)},90)}
+  var tot=t.sr+t.sw,acc=tot?Math.round(t.sr/tot*100):100,fin=ms===N&&!t.review,T=t.T,
+   sum=function(a,u,w){return '<div class="sum"><div><b>'+a+'%</b><span>correct</span></div><div><b>'+u+'</b><span>newly mastered</span></div><div><b>'+w+'</b><span>missed</span></div></div>'};
+  if(fin){var ta=T.sr+t.sr,tw=T.sw+t.sw,tt=ta+tw;
+   A.innerHTML=head+'<div class="stage"><div class="rtitle"><span class="gold">'+ic('trophy',40)+'</span>Every card mastered</div><div class="rcard">'+bigRing(100)+'<p class="mut">'+cn(N)+' mastered in '+t.round+(t.round===1?' round':' rounds')+'</p></div>'+sum(tt?Math.round(ta/tt*100):100,T.up+t.up,tw)+'</div><div class="dock"><button class="btn p" onclick="exitStudy()">Done</button></div></div>'}
+  else{
+   A.innerHTML=head+'<div class="stage"><div class="rtitle">'+ic('check',32)+(t.review?'Review':'Round '+t.round)+' complete</div><div class="rcard">'+bigRing(Math.round(ms/N*100))+'<p class="mut">'+ms+' of '+N+' cards mastered'+(t.up?', '+t.up+' new this round':'')+'</p></div>'+sum(acc,t.up,t.sw)+'<div class="again"><h3>Cards this round</h3><ul>'+t.rc.map(function(x){return '<li'+(t.missed.indexOf(x)>=0?' class="miss"':'')+'><span>'+esc(x.q)+'</span>'+stag(status(x))+'</li>'}).join('')+'</ul></div></div><div class="dock"><button class="btn" onclick="exitStudy()">Finish</button><button class="btn p" onclick="nextRound()">Next round</button></div></div>'}
+  if(!t.won&&tot){t.won=true;setTimeout(function(){sfx(fin?'master':'win');var o=origin('.rcard');burst(o.x,o.y,fin?90:44)},90)}
   return}
  var h=head+'<div class="stage">',dock='',k=t.k0||status(c);
  if(!quiz){
@@ -275,7 +294,7 @@ function dbDeck(d,pid){db(function(){return sb.from('decks').upsert({id:d.id,use
 function dbUpd(id,v){db(function(){return sb.from('decks').update(v).eq('id',id)})}
 function dbDel(t,id){db(function(){return sb.from(t).delete().eq('id',id)})}
 function dbCards(list,did){if(!sb)return;for(var i=0;i<list.length;i+=200){(function(ch){db(function(){return sb.from('cards').insert(ch.map(function(c){return{id:c.id,user_id:user.id,deck_id:did,question:c.q,answer:c.a,alt:c.alt||[],choices:c.choices||null}}))})})(list.slice(i,i+200))}}
-async function pull(t,col){var o=[],i=0,r;col=col||'created_at';while(true){r=await sb.from(t).select('*').range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)break;i+=1000}o.sort(function(a,b){var x=String(a[col]||''),y=String(b[col]||'');return x<y?-1:x>y?1:0});return o}
+async function pull(t,col){var o=[],i=0,r;while(true){r=await sb.from(t).select('*').order(col||'created_at').range(i,i+999);if(r.error)throw r.error;o=o.concat(r.data);if(r.data.length<1000)break;i+=1000}return o}
 async function load(){
  if(!user){S={decks:[],recent:[],open:{}};nav={d:null,t:null,v:null};study=null;return renderAuth()}
  document.body.classList.add('solo');$('#main').innerHTML='<div class="state" role="status"><span class="spin"></span>Loading your decks…</div>';
