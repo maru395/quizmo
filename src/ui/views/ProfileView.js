@@ -6,6 +6,7 @@ import { PasswordPolicy } from '../../domain/PasswordPolicy.js';
 import { icon } from '../framework/icons.js';
 import { topbar, avatar, passwordField, loadingState } from '../components/parts.js';
 import { timeAgo, describeAgent, EVENT_LABELS, PROVIDER_LABELS } from '../components/format.js';
+import { customAnimalChoices, getCustomAvatar, removeCustomAvatar, saveAnimalAvatar, saveImportedAvatar } from '../components/customAvatars.js';
 
 export class ProfileView extends View {
   get title() { return 'Profile – Quizmo'; }
@@ -14,6 +15,8 @@ export class ProfileView extends View {
     const { ctx } = this;
     this.activity = null;
     this.color = ctx.profile.profile?.avatarColor ?? null;
+    this.customAvatar = getCustomAvatar(ctx.uid());
+    this.selectedAnimal = '';
     const say = (form, text, ok = false) => {
       const box = form.querySelector('.res');
       box.hidden = false; box.className = `res ${ok ? 'ok' : 'no'}`; box.textContent = text;
@@ -30,6 +33,16 @@ export class ProfileView extends View {
         this.root.querySelectorAll('.sw').forEach((b) => { const on = b === el; b.classList.toggle('on', on); b.setAttribute('aria-checked', String(on)); });
         this.#paintAvatar();
       },
+      animal: async (el) => {
+        try {
+          this.customAvatar = await saveAnimalAvatar(ctx.uid(), el.dataset.animal);
+          this.selectedAnimal = el.dataset.animal;
+          this.root.querySelectorAll('.animal-choice').forEach((b) => b.classList.toggle('on', b === el));
+          this.#paintAvatar(); ctx.bus.emit('profile:changed', ctx.profile.profile);
+        }
+        catch (e) { ctx.ui.toast.error(messageOf(e)); }
+      },
+      clearAvatar: () => { removeCustomAvatar(ctx.uid()); this.customAvatar = ''; this.#paintAvatar(); ctx.bus.emit('profile:changed', ctx.profile.profile); },
       signOut: () => ctx.auth.signOut().then(() => { ctx.ui.toast.show('Signed out'); ctx.router.go('/auth'); }).catch((e) => ctx.ui.toast.error(messageOf(e))),
       signOutAll: async () => {
         const yes = await ctx.ui.modal.confirm({ title: 'Sign out everywhere?', message: 'Every device and browser signed in to this account will be signed out, including this one.', confirmLabel: 'Sign out everywhere' });
@@ -41,6 +54,16 @@ export class ProfileView extends View {
       name: () => this.#paintAvatar(),
       sound: (el) => { ctx.prefs.sound = el.checked; if (el.checked) ctx.fx.sound.play('ok'); },
     };
+    const onAvatarFile = async (el) => {
+      const file = el.files?.[0];
+      if (!file) return;
+      try { this.customAvatar = await saveImportedAvatar(ctx.uid(), file); this.selectedAnimal = ''; this.root.querySelectorAll('.animal-choice').forEach((b) => b.classList.remove('on')); this.#paintAvatar(); ctx.bus.emit('profile:changed', ctx.profile.profile); }
+      catch (e) { ctx.ui.toast.error(messageOf(e)); }
+      finally { el.value = ''; }
+    };
+    const onChange = (e) => { if (e.target.id === 'pf-avatar-file') onAvatarFile(e.target); };
+    this.root.addEventListener('change', onChange);
+    this._listeners.push(['change', onChange]);
     this.forms = {
       saveProfile: (form) => run(form, async () => {
         const p = await ctx.profile.update({ displayName: form.querySelector('#pf-name').value, avatarColor: this.color ?? undefined });
@@ -77,7 +100,7 @@ export class ProfileView extends View {
   #identity() {
     const p = this.ctx.profile.profile;
     const u = this.ctx.auth.user ?? {};
-    return { name: p?.displayName || u.name || '', email: p?.email || u.email || '', avatarUrl: p?.avatarUrl || u.avatarUrl || '', color: this.color ?? p?.avatarColor ?? null, providers: p?.providers?.length ? p.providers : (u.providers ?? []) };
+    return { name: p?.displayName || u.name || '', email: p?.email || u.email || '', avatarUrl: this.customAvatar || p?.avatarUrl || u.avatarUrl || '', color: this.color ?? p?.avatarColor ?? null, providers: p?.providers?.length ? p.providers : (u.providers ?? []) };
   }
 
   #paintAvatar() {
@@ -108,8 +131,10 @@ export class ProfileView extends View {
     return `${topbar()}<h1>Profile</h1>
       <div class="prof">
         <section class="panel-s"><div class="prof-head"><span id="pf-av">${avatar({ name: id.name || display, email: id.email, avatarUrl: id.avatarUrl, avatarColor: id.color }, 72)}</span><div><h2>${esc(display)}</h2>${id.email ? `<p class="mut">${esc(id.email)}</p>` : '<p class="mut">Saved on this device</p>'}</div></div>
+          <label>Choose an animal avatar</label><div class="animal-grid" role="group" aria-label="Cute animal avatars">${customAnimalChoices().map((a) => `<button class="animal-choice${this.selectedAnimal === a.id ? ' on' : ''}" type="button" data-action="animal" data-animal="${a.id}" aria-label="Use ${a.label} avatar"><img src="${a.preview}" alt=""><span>${a.label}</span></button>`).join('')}</div>
+          <div class="row avatar-import"><label class="btn" for="pf-avatar-file">Import a picture</label><input id="pf-avatar-file" class="file-hidden" type="file" accept="image/*"><span class="hint">Images are converted to WebP and saved in this browser.</span>${this.customAvatar ? '<button class="btn sm" type="button" data-action="clearAvatar">Use initials/photo</button>' : ''}</div>
           ${form('saveProfile', `<label for="pf-name">Display name</label><input id="pf-name" data-input="name" value="${esc(id.name)}" maxlength="60" autocomplete="name">
-            <label>Avatar colour ${id.avatarUrl ? '<span class="opt">your photo is used while you sign in with Google</span>' : ''}</label><div class="swatches" role="radiogroup" aria-label="Avatar colour">${AVATAR_COLORS.map(swatch).join('')}</div>
+            <label>Avatar colour ${id.avatarUrl && !this.customAvatar ? '<span class="opt">your Google photo is used while you sign in with Google</span>' : ''}</label><div class="swatches" role="radiogroup" aria-label="Avatar colour">${AVATAR_COLORS.map(swatch).join('')}</div>
             <div class="row"><button class="btn p" type="submit">Save profile</button></div>`)}</section>
         ${accounts ? `
         <section class="panel-s"><h2>Sign-in</h2><p class="mut">Methods linked to this account</p><div class="pills-row">${methods || '<span class="mut">None</span>'}</div>

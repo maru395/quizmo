@@ -26,6 +26,9 @@ export class StudySession {
     this.choices = null;
     this.startStatus = null;
     this.celebrated = false;
+    this.reviewPending = new Set(review ? cards : []);
+    this.hints = 0;
+    this.hintText = '';
     this.#resetRound();
   }
 
@@ -33,8 +36,9 @@ export class StudySession {
   get current() { return this.queue[0] ?? null; }
   get roundOver() { return this.queue.length === 0; }
   get masteredCount() { return this.policy.masteredCount(this.pool); }
+  get cardsDone() { return this.review ? this.pool.length - this.reviewPending.size : this.masteredCount; }
   get allMastered() { return this.masteredCount === this.pool.length && !this.review; }
-  get percentDone() { return this.total ? Math.round((this.done / this.total) * 100) : 0; }
+  get percentDone() { return this.pool.length ? Math.round((this.cardsDone / this.pool.length) * 100) : 0; }
   get heartsLeft() { return this.hearts; }
   get maxHearts() { return MAX_HEARTS; }
 
@@ -47,8 +51,8 @@ export class StudySession {
   #pickRound() {
     const status = (c) => this.policy.statusOf(c);
     const live = this.pool.filter((c) => status(c) !== Status.MASTERED);
-    const n = StudySession.roundSize(this.review ? this.pool.length : live.length);
-    if (this.review) return shuffle(this.pool).slice(0, n);
+    const n = StudySession.roundSize(this.review ? this.reviewPending.size : live.length);
+    if (this.review) return shuffle([...this.reviewPending]).slice(0, n);
     if (!live.length) return [];
     const rank = { [Status.FORGOTTEN]: 0, [Status.LEARNING]: 1 };
     const seen = live.filter((c) => status(c) !== Status.NEW).sort((a, b) => rank[status(a)] - rank[status(b)] || b.stats.missed - a.stats.missed);
@@ -84,6 +88,7 @@ export class StudySession {
     this.flipped = false;
     this.choices = card?.choices ? shuffle(card.choices) : null;
     this.startStatus = card ? this.policy.statusOf(card) : null;
+    this.hintText = '';
   }
 
   #answer(card, ok) {
@@ -94,6 +99,7 @@ export class StudySession {
       if (!this.missed.includes(card)) this.missed.push(card);
     }
     const up = change.now === Status.MASTERED && change.was !== Status.MASTERED;
+    if (this.review && ok) this.reviewPending.delete(card);
     if (up) this.up++;
     return { ...change, up };
   }
@@ -145,7 +151,16 @@ export class StudySession {
 
   refillHearts() {
     this.hearts = MAX_HEARTS;
+    this.hints++;
     this.#prepareCurrent();
+  }
+
+  useHint() {
+    if (!this.hints || !this.current) return '';
+    this.hints--;
+    const answer = String(this.current.answer ?? '').split('\n')[0];
+    this.hintText = answer.length > 2 ? `${answer.slice(0, Math.max(1, Math.ceil(answer.length / 3)))}…` : 'Think of the first letter: ' + answer.charAt(0);
+    return this.hintText;
   }
 
   /** Overall numbers across every round so far, including the current one. */

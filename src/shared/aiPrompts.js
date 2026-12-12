@@ -3,6 +3,7 @@ export const IDENTIFICATION_PROMPT = `You are converting study notes into JSON f
 
 FORMAT (identification cards, where the student types the answer):
 {"cards":[{"question":"clue or definition shown to the student","answer":"the term to identify","alt":["other accepted answers"]}]}
+For enumeration cards, use an answer array: {"question":"List the three phases","answer":["Plan","Do","Review"]}. Students may answer in any order.
 
 RULES:
 1. Make one card per term or concept. For lines like "Term - definition", the definition becomes the question and the term becomes the answer.

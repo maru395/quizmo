@@ -23,7 +23,7 @@ export class CardDraft {
       return { draft: { question: q, answer: picked, alt: [], choices: filled } };
     }
 
-    const a = String(answer ?? '').trim();
+    const a = Array.isArray(answer) ? answer.map((v) => String(v).trim()).filter(Boolean).join('\n') : String(answer ?? '').trim();
     if (!a) return { error: 'Add the answer.' };
     const extras = [...new Set(alt.map((x) => String(x).trim()).filter(Boolean))];
     return { draft: { question: q, answer: a, alt: extras, choices: null } };
@@ -49,7 +49,8 @@ export class CardDraft {
       return { draft: { question, answer, alt: [], choices } };
     }
 
-    const answer = String(x?.answer ?? x?.a ?? '').trim();
+    const rawAnswer = x?.answer ?? x?.a ?? '';
+    const answer = Array.isArray(rawAnswer) ? rawAnswer.map((v) => String(v).trim()).filter(Boolean).join('\n') : String(rawAnswer).trim();
     if (!answer) return { error: 'missing answer' };
     const alt = (Array.isArray(x.alt) ? x.alt : []).map(String).map((s) => s.trim()).filter(Boolean);
     return { draft: { question, answer, alt, choices: null } };

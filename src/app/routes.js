@@ -7,6 +7,7 @@ import { ProfileView } from '../ui/views/ProfileView.js';
 import { AuthView } from '../ui/views/AuthView.js';
 import { ResetPasswordView } from '../ui/views/ResetPasswordView.js';
 import { SharedView } from '../ui/views/SharedView.js';
+import { LandingView } from '../ui/views/LandingView.js';
 
 /**
  * The route table. Adding a screen means adding a row here and a View class: nothing else changes.
@@ -14,7 +15,8 @@ import { SharedView } from '../ui/views/SharedView.js';
  *   layout: 'app' shows the sidebar, 'solo' is full width
  */
 export const ROUTES = [
-  { path: '/', access: 'auth', layout: 'app', view: HomeView },
+  { path: '/', access: 'public', layout: 'solo', view: LandingView },
+  { path: '/home', access: 'auth', layout: 'app', view: HomeView },
   { path: '/decks', access: 'auth', layout: 'app', view: DecksView },
   { path: '/deck/:id', access: 'auth', layout: 'app', view: DeckView },
   { path: '/deck/:id/add', access: 'auth', layout: 'app', view: ComposerView },

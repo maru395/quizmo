@@ -3,6 +3,7 @@ import { initialOf } from '../../shared/text.js';
 import { tone } from '../../shared/colors.js';
 import { icon } from '../framework/icons.js';
 import { logo, avatar } from './parts.js';
+import { getCustomAvatar } from './customAvatars.js';
 
 /** Left navigation: collapsible on desktop, a slide-in drawer on phones and small tablets. */
 export class Sidebar {
@@ -63,7 +64,7 @@ export class Sidebar {
 
   #active() {
     const { path, params } = this.ctx.router.current;
-    return { home: path === '/', decks: path === '/decks', deck: path.startsWith('/deck/') ? params.id : null, profile: path === '/profile' };
+    return { home: path === '/home', decks: path === '/decks', deck: path.startsWith('/deck/') ? params.id : null, profile: path === '/profile' };
   }
 
   #tree(list, depth, active) {
@@ -83,7 +84,7 @@ export class Sidebar {
     const p = profile.profile;
     const user = auth.user ?? {};
     const name = p?.displayName || user.name || user.email?.split('@')[0] || (config.accountsEnabled ? 'Account' : 'This browser');
-    const who = avatar({ name, email: user.email, avatarUrl: p?.avatarUrl || user.avatarUrl, avatarColor: p?.avatarColor }, 34);
+    const who = avatar({ name, email: user.email, avatarUrl: getCustomAvatar(this.ctx.uid()) || p?.avatarUrl || user.avatarUrl, avatarColor: p?.avatarColor }, 34);
     const sub = user.email ? `<span class="acct-sub">${esc(user.email)}</span>` : '<span class="acct-sub">Saved on this device</span>';
     return `<div class="acct"><a class="acct-me" role="button" tabindex="0" data-nav="/profile" title="Profile and settings" aria-label="Profile and settings">${who}<span class="acct-txt"><span class="acct-name">${esc(name)}</span>${sub}</span></a>${
       config.accountsEnabled ? `<button class="ib sm" data-action="signOut" aria-label="Sign out" title="Sign out">${icon('logout', 18)}</button>` : ''
@@ -103,7 +104,7 @@ export class Sidebar {
         <button class="ib sm close-btn" data-action="closeDrawer" aria-label="Close menu">${icon('close', 18)}</button>
       </div>
       <nav class="nav" aria-label="Main">
-        <a role="button" tabindex="0" class="${on(a.home).trim()}" data-nav="/" title="Home"${a.home ? ' aria-current="page"' : ''}>${icon('home')}<span class="lbl">Home</span></a>
+        <a role="button" tabindex="0" class="${on(a.home).trim()}" data-nav="/home" title="Home"${a.home ? ' aria-current="page"' : ''}>${icon('home')}<span class="lbl">Home</span></a>
         <a role="button" tabindex="0" class="${on(a.decks).trim()}" data-nav="/decks" title="My decks"${a.decks ? ' aria-current="page"' : ''}>${icon('folder')}<span class="lbl">My decks</span></a>
       </nav>
       <div class="sact">

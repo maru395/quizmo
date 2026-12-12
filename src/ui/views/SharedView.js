@@ -20,7 +20,7 @@ export class SharedView extends View {
     this.actions = {
       add: () => this.#import(),
       signIn: () => { ctx.router.returnTo = ctx.router.fullPath; ctx.router.go('/auth'); },
-      home: () => ctx.router.go('/'),
+      home: () => ctx.router.go('/home'),
     };
     this.#load();
   }

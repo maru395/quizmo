@@ -110,7 +110,7 @@ export class AuthView extends View {
       <div class="row between">
         ${forgot ? '<a role="button" tabindex="0" data-action="mode" data-mode="in">Back to sign in</a><span></span>'
     : `<a role="button" tabindex="0" data-action="mode" data-mode="${up ? 'in' : 'up'}">${up ? 'I already have an account' : 'Create an account'}</a>${up ? '<span></span>' : '<a role="button" tabindex="0" data-action="forgot">Forgot password?</a>'}`}
-      </div></div></div>`;
+      </div><p class="hint auth-home">New to Quizmo? <a data-nav="/">See how it works</a></p></div></div>`;
   }
 
   afterRender() {

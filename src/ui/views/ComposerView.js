@@ -225,7 +225,7 @@ export class ComposerView extends View {
             <label for="cq">Question or clue</label>
             <textarea id="cq" data-input="field" data-key="field" placeholder="What is shown on the front of the card?" autofocus>${esc(this.q)}</textarea>
             <div id="idf"${mc ? ' hidden' : ''}>
-              <label for="ca">Answer</label><input id="ca" data-input="field" data-key="field" value="${esc(this.a)}" autocomplete="off" placeholder="The correct answer">
+              <label for="ca">Answer <span class="opt">For enumeration, put each item on a new line</span></label><textarea id="ca" data-input="field" data-key="field" class="answer-entry" placeholder="The correct answer">${esc(this.a)}</textarea>
               <label for="calt">Also accept <span class="opt">optional, press Enter after each</span></label>
               <div class="chipbox"><span id="chips"></span><input id="calt" data-key="alt" placeholder="Abbreviation or other spelling" autocomplete="off"></div>
             </div>
