@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Page not found – Quizmo</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#0d0d0f">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23f5f5f6'/%3E%3Ctext x='16' y='23' font-family='Arial,sans-serif' font-size='20' font-weight='900' text-anchor='middle' fill='%230d0d0f'%3EQ%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap">
+<!-- GitHub Pages serves this file for any address that does not exist, at any depth, so everything is inline and links are absolute. -->
+<style>
+  *,*::before,*::after{box-sizing:border-box}
+  html{font-size:16px}
+  body{margin:0;min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:1.5rem;background:#0d0d0f;color:#f5f5f6;font:500 1rem/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+  main{width:100%;max-width:30rem;text-align:center}
+  .logo{display:inline-flex;align-items:center;gap:.65rem;font-weight:800;font-size:1.4rem;letter-spacing:-.03em;margin-bottom:2.5rem;color:inherit;text-decoration:none}
+  .mk{width:1.9rem;height:1.9rem;border-radius:.6rem;background:#f5f5f6;color:#0d0d0f;display:grid;place-items:center;font-size:1.1rem;font-weight:900}
+  .art{position:relative;height:9rem;margin:0 auto 1.5rem;width:12rem}
+  .c{position:absolute;left:50%;top:50%;width:7.5rem;height:5.25rem;border-radius:1rem;border:1px solid #2a2a2f;background:#161618}
+  .c1{transform:translate(-50%,-50%) rotate(-12deg) translateX(-1.25rem);background:#12261a;border-color:#2f6b46}
+  .c2{transform:translate(-50%,-50%) rotate(7deg) translateX(1.25rem);background:#1e1e21}
+  .c3{transform:translate(-50%,-50%);display:grid;place-items:center;background:#161618;border-color:#3c3c43;font-size:2.25rem;font-weight:800;color:#cfcfd5}
+  .code{margin:0 0 .25rem;font-size:.9375rem;font-weight:700;color:#9b9ba5;letter-spacing:.02em}
+  h1{margin:0 0 .5rem;font-size:clamp(1.75rem,1.35rem + 1.5vw,2.25rem);font-weight:800;letter-spacing:-.025em;line-height:1.15}
+  p{margin:0 0 1.5rem;color:#9b9ba5}
+  .btn{display:inline-flex;align-items:center;justify-content:center;min-height:2.75rem;padding:0 1.5rem;border-radius:999px;border:1px solid #f5f5f6;background:#f5f5f6;color:#0d0d0f;font:inherit;font-weight:700;text-decoration:none}
+  .btn:hover{background:#e2e2e6}
+  .btn:focus-visible,.logo:focus-visible{outline:2px solid #f5f5f6;outline-offset:3px}
+  @media (prefers-reduced-motion:no-preference){.c1{animation:a1 5s ease-in-out infinite}.c2{animation:a2 5s ease-in-out infinite}}
+  @keyframes a1{50%{transform:translate(-50%,-50%) rotate(-15deg) translateX(-1.5rem)}}
+  @keyframes a2{50%{transform:translate(-50%,-50%) rotate(10deg) translateX(1.5rem)}}
+</style>
+</head>
+<body>
+<main>
+  <a class="logo" id="logo" href="/"><span class="mk" aria-hidden="true">Q</span>Quizmo</a>
+  <div class="art" aria-hidden="true"><span class="c c1"></span><span class="c c2"></span><span class="c c3">?</span></div>
+  <p class="code">404</p>
+  <h1>This page does not exist</h1>
+  <p>The link may be broken, or what you were looking for was moved or deleted.</p>
+  <a class="btn" id="home" href="/">Go to Quizmo</a>
+</main>
+<script>
+  // Work out where the app lives. Project sites (user.github.io/quizmo/) keep it under the first path segment;
+  // custom domains and user sites keep it at the root. The app saves its own address the last time it ran.
+  (function () {
+    var base = '/';
+    try { base = localStorage.getItem('quizmo.base') || ''; } catch (e) {}
+    if (!base) {
+      var seg = location.pathname.split('/')[1];
+      base = /\.github\.io$/.test(location.hostname) && seg ? '/' + seg + '/' : '/';
+    }
+    document.getElementById('home').href = base;
+    document.getElementById('logo').href = base;
+  })();
+</script>
+</body>
+</html>

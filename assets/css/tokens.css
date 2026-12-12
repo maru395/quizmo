@@ -1,0 +1,23 @@
+/* Design tokens. Calm, dark, rounded. No glows, no gradients, no neon.
+   Everything is sized in rem so the whole UI scales on large monitors. */
+:root{
+  --bg:#0d0d0f;
+  --side:#0a0a0b;
+  --surface:#161618;
+  --raise:#1e1e21;
+  --hover:#27272b;
+  --line:#2a2a2f;
+  --line2:#3c3c43;
+  --ink:#f5f5f6;
+  --ink2:#cfcfd5;
+  --mut:#9b9ba5;
+  --ok-bg:#12261a;--ok-line:#2f6b46;--ok-ink:#a5e3bb;
+  --bad-bg:#2a1616;--bad-line:#7d3a37;--bad-ink:#f2b0ac;
+  --heart:#e2707a;
+  --st-m:#6fcf97;--st-l:#8fb4e3;--st-f:#e48f8a;--st-n:#4a4a52;
+  --r-sm:.75rem;--r-md:1.125rem;--r-lg:1.5rem;
+  --pop:0 24px 48px rgba(0,0,0,.5);
+  --ease:cubic-bezier(.2,.8,.2,1);
+  --side-w:17rem;--side-w-rail:4.75rem;
+  color-scheme:dark;
+}

@@ -11,15 +11,63 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@500;600;700;800;900&display=swap">
-<link rel="stylesheet" href="style.css?v=4">
+
+<!-- The loading screen styles are inline so it paints before any other file arrives. -->
+<style>
+  html{background:#0d0d0f}
+  body{margin:0;background:#0d0d0f}
+  #boot{position:fixed;inset:0;z-index:100;display:grid;place-items:center;background:#0d0d0f;color:#f5f5f6;font:600 1rem/1.5 Figtree,system-ui,sans-serif;transition:opacity .4s ease,visibility 0s linear .4s}
+  #boot.done{opacity:0;visibility:hidden;pointer-events:none}
+  .boot-in{display:grid;justify-items:center;gap:1.25rem;padding:1.5rem;text-align:center}
+  .boot-mark{width:4rem;height:4rem;border-radius:1.2rem;background:#f5f5f6;color:#0d0d0f;display:grid;place-items:center;font-size:2.2rem;font-weight:900;animation:bootfloat 1.6s ease-in-out infinite}
+  .boot-name{font-size:1.5rem;font-weight:800;letter-spacing:-.03em}
+  .boot-bar{width:9rem;height:3px;border-radius:3px;background:#2a2a2f;overflow:hidden}
+  .boot-bar i{display:block;width:40%;height:100%;border-radius:3px;background:#f5f5f6;animation:bootbar 1.1s ease-in-out infinite}
+  .boot-msg{display:none;gap:.75rem;justify-items:center;max-width:24rem;color:#9b9ba5}
+  .boot-msg b{color:#f5f5f6;font-size:1.125rem}
+  .boot-msg .btn{min-height:2.75rem;padding:0 1.25rem;border-radius:999px;border:1px solid #f5f5f6;background:#f5f5f6;color:#0d0d0f;font:inherit;font-weight:700;cursor:pointer}
+  #boot.failed .boot-bar{display:none}
+  #boot.failed .boot-msg{display:grid}
+  @keyframes bootfloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-.4rem)}}
+  @keyframes bootbar{0%{transform:translateX(-110%)}100%{transform:translateX(260%)}}
+  @media (prefers-reduced-motion:reduce){.boot-mark,.boot-bar i{animation:none}}
+</style>
+
+<link rel="stylesheet" href="assets/css/tokens.css?v=5">
+<link rel="stylesheet" href="assets/css/base.css?v=5">
+<link rel="stylesheet" href="assets/css/components.css?v=5">
+<link rel="stylesheet" href="assets/css/layout.css?v=5">
+<link rel="stylesheet" href="assets/css/views.css?v=5">
 </head>
 <body>
-<div id="shell"><aside class="side" id="side"></aside><main id="main"></main></div>
+<div id="boot" role="status" aria-live="polite">
+  <div class="boot-in">
+    <div class="boot-mark" aria-hidden="true">Q</div>
+    <div class="boot-name">Quizmo</div>
+    <div class="boot-bar" aria-hidden="true"><i></i></div>
+    <div class="boot-msg"></div>
+  </div>
+</div>
+<script>
+  window.__bootStart = performance.now();
+  // If the app has not started after 12 seconds, say so instead of spinning forever.
+  setTimeout(function () {
+    if (window.__quizmoBooted) return;
+    var b = document.getElementById('boot'); if (!b) return;
+    b.classList.add('failed');
+    var m = b.querySelector('.boot-msg');
+    if (m && !m.innerHTML) m.innerHTML = '<b>This is taking too long</b><span>Check your connection, then reload. If you opened index.html straight from a folder, run a local server instead (see deployment.md).</span><button class="btn" onclick="location.reload()">Reload</button>';
+  }, 12000);
+</script>
+
+<div id="shell"><aside class="side" id="side" aria-label="Navigation"></aside><main id="main" tabindex="-1"></main></div>
 <div class="scrim" id="scrim"></div>
 <div class="ov" id="modal" hidden></div>
-<noscript><p style="padding:2rem;color:#f5f5f6">Quizmo needs JavaScript to run. Turn it on and reload.</p></noscript>
+<div class="toasts" id="toasts"></div>
+<noscript><p style="position:fixed;inset:0;z-index:200;margin:0;padding:2rem;background:#0d0d0f;color:#f5f5f6;font-family:system-ui">Quizmo needs JavaScript to run. Turn it on and reload.</p></noscript>
+
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.112.3/dist/umd/supabase.js"></script>
-<script src="script.js?v=4"></script>
+<script type="module" src="src/main.js?v=5"></script>
 </body>
 </html>

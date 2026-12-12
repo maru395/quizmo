@@ -1,0 +1,23 @@
+*,*::before,*::after{box-sizing:border-box}
+html{font-size:16px;-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media (min-width:1600px){html{font-size:17px}}
+@media (min-width:2200px){html{font-size:19px}}
+@media (min-width:3000px){html{font-size:23px}}
+
+body{margin:0;background:var(--bg);color:var(--ink);font:500 1rem/1.5 Figtree,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;overflow-wrap:break-word;-webkit-tap-highlight-color:transparent}
+body.lock,body.nav-open{overflow:hidden}
+h1{font-size:clamp(1.75rem,1.35rem + 1.5vw,2.5rem);font-weight:800;margin:0;letter-spacing:-.025em;line-height:1.15;overflow-wrap:anywhere;text-wrap:balance}
+h2{font-size:1.125rem;font-weight:700;margin:0;letter-spacing:-.01em}
+h3{font-size:.9375rem;font-weight:700;margin:0}
+p{margin:0 0 .75rem}
+a{cursor:pointer;color:inherit}
+svg.ic{flex:none;display:block}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+::selection{background:#44444c}
+[hidden]{display:none!important}
+main:focus{outline:none}
+.mut{color:var(--mut)}
+.tiny{font-size:.8125rem}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:.875rem}
+.fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:60}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
