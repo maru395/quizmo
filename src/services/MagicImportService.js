@@ -1,4 +1,4 @@
-const MAX_INLINE_BYTES = 2 * 1024 * 1024;
+const MAX_INLINE_BYTES = 5 * 1024 * 1024;
 
 const TYPES = Object.freeze({
   '.pdf': ['application/pdf', 'document'],
@@ -35,7 +35,7 @@ export class MagicImportService {
   }
 
   async #filePart(file) {
-    if (file.size > MAX_INLINE_BYTES) throw new Error('Choose a file smaller than 2 MB so it can be processed reliably by the import service.');
+    if (file.size > MAX_INLINE_BYTES) throw new Error('Choose a file no larger than 5 MB so it can be processed reliably by the import service.');
     const ext = `.${file.name.split('.').pop().toLowerCase()}`;
     const config = TYPES[ext];
     const isText = /\.(txt|md|markdown|html|htm|csv|xml)$/i.test(file.name);

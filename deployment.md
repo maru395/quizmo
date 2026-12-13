@@ -250,7 +250,7 @@ Re-deploy your previous git commit (`git revert HEAD` then `git push`). The data
 - **Collapse the sidebar:** the double-arrow button at the top of the sidebar, or press `[`. Your choice is remembered per browser. On phones the sidebar is a drawer.
 - **Add a card:** **Add** in the sidebar, then **Add a card**, or use **Add a card** on a deck. `Ctrl+Enter` (or `Cmd+Enter`) adds the card and keeps the page open for the next one. On phones, the card preview is hidden to leave room for editing.
 - **Import JSON:** choose the separate **Import JSON** action. A modal shows prompts, accepts pasted JSON, and previews valid cards and skipped entries before saving.
-- **Magic Import:** choose **Magic Import** to open its modal. Upload a PDF, DOCX, PPTX, text/image file, or paste a public YouTube URL. Review/edit the extracted notes, choose identification or multiple choice, then review generated cards before adding them. The reviewer is sent to Gemini through an authenticated Supabase Edge Function. Gemini access, supported formats, quotas, and free-tier availability can change.
+- **Magic Import:** choose **Magic Import** to open its modal. Upload a PDF, DOCX, PPTX, text/image file up to 5 MB, or paste a public YouTube URL. Review/edit the extracted notes, choose identification or multiple choice, then review generated cards before adding them. The reviewer is sent to Gemini through an authenticated Supabase Edge Function. Gemini access, supported formats, quotas, and free-tier availability can change.
 
 ### Configure Magic Import
 

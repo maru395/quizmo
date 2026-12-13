@@ -1,6 +1,7 @@
 const GEMINI_URL = 'https://generativelanguage.googleapis.com/v1beta/interactions';
 const GEMINI_MODEL = 'gemini-3.8-flash';
-const MAX_BODY_BYTES = 3_500_000;
+// A 5 MiB file grows to roughly 6.7 MiB when base64-encoded, plus JSON overhead.
+const MAX_BODY_BYTES = 8 * 1024 * 1024;
 const cors = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
@@ -14,7 +15,7 @@ Deno.serve(async (request) => {
   if (request.method === 'OPTIONS') return new Response('ok', { headers: cors });
   if (request.method !== 'POST') return json({ error: 'Use POST for Magic Import.' }, 405);
   const declaredSize = Number(request.headers.get('content-length') || 0);
-  if (declaredSize > MAX_BODY_BYTES) return json({ error: 'Reviewer is too large. Choose a file under 2 MB.' }, 413);
+  if (declaredSize > MAX_BODY_BYTES) return json({ error: 'Reviewer upload is too large. Choose a file no larger than 5 MB.' }, 413);
 
   const apiKey = Deno.env.get('GEMINI_API_KEY');
   if (!apiKey) return json({ error: 'Magic Import is not configured yet. Add GEMINI_API_KEY to Supabase function secrets.' }, 503);
