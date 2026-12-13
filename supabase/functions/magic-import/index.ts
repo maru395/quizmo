@@ -33,6 +33,10 @@ Deno.serve(async (request) => {
     const result = await upstream.json().catch(() => ({}));
     if (!upstream.ok) {
       const message = result?.error?.message || `Gemini returned ${upstream.status}. Check the project key, model access, and quota.`;
+      const errorCode = String(result?.error?.status || result?.error?.code || '').toUpperCase();
+      if (upstream.status === 429 || /RESOURCE_EXHAUSTED|QUOTA|RATE.?LIMIT/.test(errorCode) || /quota|rate limit|too many requests/i.test(message)) {
+        return json({ error: 'Sorry, Magic Import is temporarily unavailable because Gemini has reached its usage limit. Please try again later.' }, 503);
+      }
       return json({ error: message }, upstream.status >= 500 ? 502 : 400);
     }
     const output = result.output_text ?? result.steps?.filter((step: any) => step.type === 'model_output')

@@ -4,7 +4,7 @@ import { tone, AVATAR_COLORS } from '../../shared/colors.js';
 import { Status } from '../../domain/MemoryPolicy.js';
 import { icon } from '../framework/icons.js';
 
-export const logo = () => `<div class="logo"><span class="mk" aria-hidden="true">Q</span><span class="logo-t">Quizmo</span></div>`;
+export const logo = () => `<div class="logo"><img class="mk" src="assets/brand/quizmo-mark.png" alt=""><span class="logo-t">Quizmo</span></div>`;
 
 /** Top row on mobile (menu button) and deck pages (back button). */
 export function topbar({ back = false } = {}) {

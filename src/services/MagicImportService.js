@@ -62,7 +62,11 @@ export class MagicImportService {
   async #request(action, input) {
     if (!this.client) throw new Error('Magic Import needs the Supabase Edge Function. Configure Supabase and deploy the magic-import function first.');
     const { data, error } = await this.client.functions.invoke('magic-import', { body: { action, input } });
-    if (error) throw new Error(error.message || 'Could not reach the Magic Import service.');
+    if (error) {
+      let details = null;
+      try { details = await error.context?.clone?.().json(); } catch { /* keep the SDK message as a fallback */ }
+      throw new Error(details?.error || error.message || 'Could not reach the Magic Import service.');
+    }
     if (data?.error) throw new Error(data.error);
     if (typeof data?.output !== 'string' || !data.output) throw new Error('Gemini returned an empty response. Try a shorter reviewer.');
     return data.output;

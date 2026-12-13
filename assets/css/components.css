@@ -1,6 +1,6 @@
 /* ---------- buttons ---------- */
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:0 1.25rem;border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:999px;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
-.btn.p{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;min-height:2.75rem;padding:0 1.25rem;border:1px solid var(--line);background:var(--raise);color:var(--ink);border-radius:.8rem;font:inherit;font-weight:700;cursor:pointer;text-align:center;text-decoration:none}
+.btn.p{background:var(--deck-green);color:#172016;border-color:var(--deck-green)}
 .btn.d{color:var(--bad-ink)}
 .btn.d.solid{background:var(--bad-bg);border-color:var(--bad-line)}
 .btn.sm{min-height:2.25rem;padding:0 .9rem;font-size:.875rem}
@@ -12,7 +12,8 @@
 .gbtn{width:100%;margin:1.25rem 0 0;background:var(--ink);color:#1f1f23;border-color:var(--ink)}
 @media (hover:hover){
   .btn:hover:not(:disabled){background:var(--hover)}
-  .btn.p:hover:not(:disabled),.gbtn:hover:not(:disabled){background:#e2e2e6}
+  .btn.p:hover:not(:disabled){background:#b0d596;border-color:#b0d596}
+  .gbtn:hover:not(:disabled){background:#e2e2e6}
   .ib:hover:not(:disabled){background:var(--hover)}
   .ib.sm:hover:not(:disabled){color:var(--ink);background:var(--raise)}
 }
@@ -111,7 +112,7 @@ mark{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok-line)
 /* states */
 .state{display:flex;align-items:center;justify-content:center;gap:.75rem;padding:4rem 1rem;color:var(--mut)}
 .spin{width:1.25rem;height:1.25rem;border-radius:50%;border:2px solid var(--line2);border-top-color:var(--ink);flex:none}
-.empty{border:1px dashed var(--line2);border-radius:var(--r-md);padding:2rem 1.25rem;text-align:center;color:var(--mut)}
+.empty{border:0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);border-radius:0;padding:2rem 1.25rem;text-align:center;color:var(--mut)}
 .empty p{margin-bottom:1rem}
 
 /* modal + toast */
