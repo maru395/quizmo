@@ -29,6 +29,7 @@ import { LibraryStore } from './services/LibraryStore.js';
 import { DeckService } from './services/DeckService.js';
 import { CardService } from './services/CardService.js';
 import { ImportService } from './services/ImportService.js';
+import { MagicImportService } from './services/MagicImportService.js';
 import { StudyService } from './services/StudyService.js';
 import { ShareService } from './services/ShareService.js';
 import { ProfileService } from './services/ProfileService.js';
@@ -72,6 +73,7 @@ function compose() {
     decks: new DeckService({ store, repo: be.library }),
     cards: new CardService({ store, repo: be.library }),
     importer: new ImportService(),
+    magicImporter: new MagicImportService(),
     study: new StudyService({ repo: be.library, policy, matcher, bus }),
     share: new ShareService({ repo: be.share, config }),
     profile: new ProfileService({ repo: be.profile, audit: be.audit, bus }),

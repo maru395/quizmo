@@ -24,17 +24,24 @@ export async function startComposer(ctx, { json = false } = {}) {
   if (id) ctx.router.go(`/deck/${id}/add${json ? '?tab=import' : ''}`);
 }
 
+export async function startMagicImport(ctx) {
+  if (ctx.store.library.isEmpty) return ctx.ui.modal.alert('Create a deck first.');
+  const id = currentDeckId(ctx) ?? (await pickDeck(ctx));
+  if (id) ctx.router.go(`/deck/${id}/magic`);
+}
+
 export function addMenu(ctx) {
   const { modal } = ctx.ui;
   const here = currentDeckId(ctx);
   const withDeck = (json) => () => { modal.close(); startComposer(ctx, { json }); };
   modal.open({
-    html: `<h2>Add</h2><div class="col"><button class="btn" data-action="deck">${icon('folder', 18)}New deck</button>${here ? `<button class="btn" data-action="sub">${icon('plus', 18)}New subdeck here</button>` : ''}<button class="btn" data-action="cards">${icon('card', 18)}Add cards by typing</button><button class="btn" data-action="json">${icon('json', 18)}Import cards from JSON</button><button class="btn" data-close>Cancel</button></div>`,
+    html: `<h2>Add</h2><div class="col"><button class="btn" data-action="deck">${icon('folder', 18)}New deck</button>${here ? `<button class="btn" data-action="sub">${icon('plus', 18)}New subdeck here</button>` : ''}<button class="btn" data-action="cards">${icon('card', 18)}Add a card</button><button class="btn" data-action="json">${icon('json', 18)}Import JSON</button><button class="btn" data-action="magic">${icon('spark', 18)}Magic Import</button><button class="btn" data-close>Cancel</button></div>`,
     handlers: {
       deck: () => { modal.close(); newDeck(ctx); },
       sub: () => { modal.close(); newDeck(ctx, { parentId: here }); },
       cards: withDeck(false),
       json: withDeck(true),
+      magic: () => { modal.close(); startMagicImport(ctx); },
     },
   });
 }

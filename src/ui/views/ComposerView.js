@@ -13,7 +13,7 @@ import { notFoundMarkup } from './NotFoundView.js';
  * Used for adding (/deck/:id/add) and editing (/deck/:id/edit/:cardId).
  */
 export class ComposerView extends View {
-  get title() { return `${this.card ? 'Edit card' : 'Add cards'} – Quizmo`; }
+  get title() { return `${this.card ? 'Edit card' : this.params.query?.tab === 'import' ? 'Import JSON' : 'Add a card'} – Quizmo`; }
 
   onMount() {
     const { ctx } = this;
@@ -215,9 +215,8 @@ export class ComposerView extends View {
     const mc = this.kind === 'mc';
     return `${topbar({ back: true })}
       <div class="comp">
-        <header class="comp-head"><div><h1>${editing ? 'Edit card' : this.tab === 'import' ? 'Import cards' : 'Add cards'}</h1><p class="mut" id="ccount"></p></div>
+        <header class="comp-head"><div><h1>${editing ? 'Edit card' : this.tab === 'import' ? 'Import JSON' : 'Add a card'}</h1><p class="mut" id="ccount"></p></div>
           <div class="deck-pick"><label for="cdeck">${editing ? 'Deck' : 'Adding to'}</label><select id="cdeck" data-input="deck">${deckOptions(lib, { selected: this.deckId, counts: false })}</select></div></header>
-        ${editing ? '' : `<div class="tabs" role="tablist"><button class="tab${this.tab === 'write' ? ' on' : ''}" role="tab" aria-selected="${this.tab === 'write'}" data-action="tab" data-tab="write">${icon('edit', 16)}Write cards</button><button class="tab${this.tab === 'import' ? ' on' : ''}" role="tab" aria-selected="${this.tab === 'import'}" data-action="tab" data-tab="import">${icon('json', 16)}Import JSON</button></div>`}
         ${this.tab === 'import' ? this.#importPanel() : `
         <div class="comp-grid">
           <form class="comp-form" data-submit="save" novalidate>
