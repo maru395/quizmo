@@ -416,7 +416,9 @@
 .ci{padding:1rem 1.1rem;background:var(--surface);border:1px solid var(--line);border-radius:1rem}
 .mem{padding:1.25rem;background:#1b1d1d;border:1px solid #35423b;border-radius:1.25rem}
 .weak{border-color:var(--line)}
-.sb{border-radius:1rem;background:var(--surface)}
+.sb{border-radius:1rem;background:var(--surface);transition:border-color .22s ease,background-color .22s ease}
+.sb:focus-within{border-color:var(--deck-green);background:var(--raise)}
+.sb input::placeholder{color:var(--mut);opacity:1}
 .sb-inline{background:transparent}
 .comp-form{padding:1.25rem;background:var(--surface);border:1px solid var(--line);border-radius:1.25rem}
 .comp-side{position:static;align-self:start}
