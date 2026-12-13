@@ -1,0 +1,4 @@
+project_id = "quizmo"
+
+[functions.magic-import]
+verify_jwt = true

@@ -3,6 +3,8 @@ import { DECK_COLORS, tone } from '../../shared/colors.js';
 import { icon } from '../framework/icons.js';
 import { attempt, pickDeck, currentDeckId } from './studyDialogs.js';
 import { openShare } from './shareDialog.js';
+import { openMagicImport } from './magicImportDialog.js';
+import { openJsonImport } from './jsonImportDialog.js';
 
 export async function newDeck(ctx, { parentId = null } = {}) {
   const name = await ctx.ui.modal.prompt({
@@ -21,13 +23,15 @@ export async function newDeck(ctx, { parentId = null } = {}) {
 export async function startComposer(ctx, { json = false } = {}) {
   if (ctx.store.library.isEmpty) return ctx.ui.modal.alert('Create a deck first.');
   const id = currentDeckId(ctx) ?? (await pickDeck(ctx));
-  if (id) ctx.router.go(`/deck/${id}/add${json ? '?tab=import' : ''}`);
+  if (!id) return;
+  if (json) openJsonImport(ctx, id);
+  else ctx.router.go(`/deck/${id}/add`);
 }
 
-export async function startMagicImport(ctx) {
+export async function startMagicImport(ctx, deckId = null) {
   if (ctx.store.library.isEmpty) return ctx.ui.modal.alert('Create a deck first.');
-  const id = currentDeckId(ctx) ?? (await pickDeck(ctx));
-  if (id) ctx.router.go(`/deck/${id}/magic`);
+  const id = ctx.store.library.deck(deckId)?.id ?? currentDeckId(ctx) ?? (await pickDeck(ctx));
+  if (id) openMagicImport(ctx, id);
 }
 
 export function addMenu(ctx) {

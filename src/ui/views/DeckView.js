@@ -24,8 +24,8 @@ export class DeckView extends View {
       study: () => ctx.dialogs.study(this.deck.id),
       newSub: () => ctx.dialogs.newDeck({ parentId: this.deck.id }),
       addCard: () => ctx.router.go(`/deck/${this.deck.id}/add`),
-      addJson: () => ctx.router.go(`/deck/${this.deck.id}/add?tab=import`),
-      magicImport: () => ctx.router.go(`/deck/${this.deck.id}/magic`),
+      addJson: () => ctx.dialogs.composer(true),
+      magicImport: () => ctx.dialogs.magicImport(this.deck.id),
       cardMenu: (el) => { const c = ctx.store.library.card(el.dataset.id); if (c) ctx.dialogs.cardMenu(c); },
       practiceWeak: () => ctx.dialogs.launchStudy(this.deck.allCards().filter((c) => ctx.policy.needsReview(c)), 'quiz'),
     };

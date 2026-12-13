@@ -44,14 +44,15 @@ import { Dialogs } from './ui/dialogs/Dialogs.js';
 function buildBackends(config) {
   if (!config.accountsEnabled) {
     return {
-      library: new LocalLibraryRepository(), gateway: new LocalAuthGateway(), profile: new LocalProfileRepository(),
+      library: new LocalLibraryRepository(), gateway: new LocalAuthGateway(), profile: new LocalProfileRepository(), functions: null,
       share: new DisabledShareRepository(), audit: new NullAuditRepository(),
     };
   }
-  const rpc = new SupabaseRpc(createSupabaseClient(config));
+  const client = createSupabaseClient(config);
+  const rpc = new SupabaseRpc(client);
   return {
     library: new SupabaseLibraryRepository(rpc), gateway: new SupabaseAuthGateway(rpc.client),
-    profile: new SupabaseProfileRepository(rpc), share: new SupabaseShareRepository(rpc), audit: new SupabaseAuditRepository(rpc),
+    profile: new SupabaseProfileRepository(rpc), share: new SupabaseShareRepository(rpc), audit: new SupabaseAuditRepository(rpc), functions: client,
   };
 }
 
@@ -73,7 +74,7 @@ function compose() {
     decks: new DeckService({ store, repo: be.library }),
     cards: new CardService({ store, repo: be.library }),
     importer: new ImportService(),
-    magicImporter: new MagicImportService(),
+    magicImporter: new MagicImportService(be.functions),
     study: new StudyService({ repo: be.library, policy, matcher, bus }),
     share: new ShareService({ repo: be.share, config }),
     profile: new ProfileService({ repo: be.profile, audit: be.audit, bus }),

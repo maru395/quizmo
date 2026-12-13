@@ -11,7 +11,7 @@ export class Dialogs {
   newDeck(opts) { return newDeck(this.ctx, opts); }
   addMenu() { return addMenu(this.ctx); }
   composer(json = false) { return startComposer(this.ctx, { json }); }
-  magicImport() { return startMagicImport(this.ctx); }
+  magicImport(deckId) { return startMagicImport(this.ctx, deckId); }
   deckOptions(deck) { return openDeckOptions(this.ctx, deck); }
   cardMenu(card) { return openCardMenu(this.ctx, card); }
   share(kind, target) { return openShare(this.ctx, kind, target); }

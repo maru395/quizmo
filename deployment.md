@@ -19,7 +19,7 @@ Free plan limits (checked December 2026, they can change): Supabase free project
 | Proper sessions: route guards, sign out on this device or everywhere, sign-in activity log | `AuthService`, `src/app/App.js`, `auth_events` table |
 | Profile page: name, avatar colour, email, password, activity | `src/ui/views/ProfileView.js`, `profiles` table |
 | Share a deck or a single card by link; open it without an account; add a copy | `src/ui/dialogs/shareDialog.js`, `SharedView.js`, `shares` table |
-| Card studio: manual card entry, multiple choice builder, accepted answers as chips, Ctrl+Enter to add and keep going, JSON import with preview, Magic Import from documents or public YouTube videos | `src/ui/views/ComposerView.js`, `MagicImportView.js`, `MagicImportService.js` |
+| Card studio: manual card entry, multiple choice builder, accepted answers as chips, Ctrl+Enter to add and keep going, JSON import modal, Magic Import modal backed by a Supabase Edge Function | `src/ui/views/ComposerView.js`, `src/ui/dialogs/jsonImportDialog.js`, `magicImportDialog.js`, `MagicImportService.js`, `supabase/functions/magic-import/` |
 | Deck options: rename, description, colour, move, duplicate, share, reset progress, delete | `src/ui/dialogs/deckDialogs.js` |
 | Edit, move, share and delete any card | same file, card menu |
 | Loading screen | inline in `index.html`, removed by `App.js` |
@@ -249,8 +249,26 @@ Re-deploy your previous git commit (`git revert HEAD` then `git push`). The data
 
 - **Collapse the sidebar:** the double-arrow button at the top of the sidebar, or press `[`. Your choice is remembered per browser. On phones the sidebar is a drawer.
 - **Add a card:** **Add** in the sidebar, then **Add a card**, or use **Add a card** on a deck. `Ctrl+Enter` (or `Cmd+Enter`) adds the card and keeps the page open for the next one. On phones, the card preview is hidden to leave room for editing.
-- **Import JSON:** choose the separate **Import JSON** action. The page shows prompts, accepts pasted JSON, and previews valid cards and skipped entries before saving.
-- **Magic Import:** choose **Magic Import**, enter your own Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), then upload a PDF, DOCX, PPTX, text/image file, or paste a public YouTube URL. Review/edit the extracted notes, choose identification or multiple choice, then review the generated cards before adding them. The key stays in the current page session and is sent from your browser directly to Google; it is not saved by Quizmo. Google receives the reviewer. Gemini access, supported formats, quotas, and free-tier availability can change. Do not use this static client-side key flow for a shared public production service; that requires a server-side proxy.
+- **Import JSON:** choose the separate **Import JSON** action. A modal shows prompts, accepts pasted JSON, and previews valid cards and skipped entries before saving.
+- **Magic Import:** choose **Magic Import** to open its modal. Upload a PDF, DOCX, PPTX, text/image file, or paste a public YouTube URL. Review/edit the extracted notes, choose identification or multiple choice, then review generated cards before adding them. The reviewer is sent to Gemini through an authenticated Supabase Edge Function. Gemini access, supported formats, quotas, and free-tier availability can change.
+
+### Configure Magic Import
+
+Magic Import requires Supabase accounts and the `magic-import` Edge Function. Get a Gemini API key from [Google AI Studio](https://aistudio.google.com/apikey), then put it in the ignored root `.env` file:
+
+```env
+GEMINI_API_KEY=your_key_here
+```
+
+The repository `.gitignore` excludes `.env` and `.env.*` while allowing the blank `.env.example` template. For local Supabase development, run `supabase functions serve magic-import --env-file .env`. From a checkout linked to your Supabase project, set the hosted Edge Function secret and deploy the function:
+
+```sh
+supabase login
+supabase secrets set --env-file .env --project-ref YOUR_PROJECT_REF
+supabase functions deploy magic-import --project-ref YOUR_PROJECT_REF
+```
+
+Keep JWT verification enabled for this function; the app invokes it with the signed-in user's Supabase session. Supabase reads local Edge Function secrets from the env file supplied to `functions serve`, and hosted secrets from Function Secrets or `supabase secrets set` ([Supabase secrets guide](https://supabase.com/docs/guides/functions/secrets), [authorization guide](https://supabase.com/docs/guides/functions/auth-headers)).
 - **Edit or move a card:** the `...` button on a card.
 - **Share:** deck **Edit** button, **Share deck**, or `...` on a card, **Share card**. Anyone with the link can read it and add a copy. **Stop sharing** in the same dialog turns the link off immediately.
 - **Sign out:** the arrow icon next to your name signs out this device. **Profile**, **Sign out everywhere** ends every session.

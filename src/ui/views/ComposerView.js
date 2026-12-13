@@ -3,7 +3,6 @@ import { esc } from '../../shared/dom.js';
 import { icon } from '../framework/icons.js';
 import { messageOf } from '../../core/errors.js';
 import { CardDraft, MAX_CHOICES } from '../../domain/CardDraft.js';
-import { IDENTIFICATION_PROMPT, MULTIPLE_CHOICE_PROMPT } from '../../shared/aiPrompts.js';
 import { deckOptions } from '../dialogs/deckSelect.js';
 import { topbar } from '../components/parts.js';
 import { notFoundMarkup } from './NotFoundView.js';
@@ -13,7 +12,7 @@ import { notFoundMarkup } from './NotFoundView.js';
  * Used for adding (/deck/:id/add) and editing (/deck/:id/edit/:cardId).
  */
 export class ComposerView extends View {
-  get title() { return `${this.card ? 'Edit card' : this.params.query?.tab === 'import' ? 'Import JSON' : 'Add a card'} – Quizmo`; }
+  get title() { return `${this.card ? 'Edit card' : 'Add a card'} – Quizmo`; }
 
   onMount() {
     const { ctx } = this;
@@ -21,7 +20,6 @@ export class ComposerView extends View {
     this.deckId = this.params.id;
     this.card = this.params.cardId ? lib.card(this.params.cardId) : null;
     this.missing = !lib.deck(this.deckId) || (this.params.cardId && (!this.card || this.card.deckId !== this.deckId));
-    this.tab = !this.card && this.params.query?.tab === 'import' ? 'import' : 'write';
     this.kind = this.card?.isMultipleChoice ? 'mc' : 'id';
     this.q = this.card?.question ?? '';
     this.a = this.card && !this.card.isMultipleChoice ? this.card.answer : '';
@@ -30,13 +28,10 @@ export class ComposerView extends View {
     this.correct = this.card?.isMultipleChoice ? Math.max(0, this.card.choices.indexOf(this.card.answer)) : 0;
     this.flipped = false;
     this.added = [];
-    this.promptKind = 'id';
-    this.parsed = { drafts: [], skipped: [], fatal: null };
     this.saving = false;
 
     this.actions = {
       back: () => ctx.router.go(`/deck/${this.deckId}`),
-      tab: (el) => { this.#sync(); this.tab = el.dataset.tab; this.render(); },
       kind: (el) => { this.#sync(); this.kind = el.dataset.kind; this.#applyKind(); },
       flip: () => { this.flipped = !this.flipped; this.#preview(); },
       correct: (el) => { this.#sync(); this.correct = +el.dataset.i; this.#renderChoices(); this.#preview(); },
@@ -50,13 +45,10 @@ export class ComposerView extends View {
         this.#renderChoices(); this.#preview();
       },
       removeAlt: (el) => { this.alt.splice(+el.dataset.i, 1); this.#renderChips(); this.#preview(); },
-      prompt: (el) => { this.promptKind = el.dataset.kind; this.#renderPrompt(); },
-      import: () => this.#import(),
     };
     this.inputs = {
       field: () => { this.#sync(); this.#preview(); },
       deck: (el) => { this.deckId = el.value; this.#counter(); },
-      json: (el) => { this.parsed = ctx.importer.parse(el.value); this.#renderParsed(); },
     };
     this.keys = {
       field: (el, e) => {
@@ -131,29 +123,6 @@ export class ComposerView extends View {
     box.innerHTML = this.added.length ? `<h3>Added this session <span class="mut">${this.added.length}</span></h3><ul>${this.added.slice(-5).reverse().map((c) => `<li>${icon('check', 14)}<span>${esc(c.question)}</span></li>`).join('')}</ul>` : '';
   }
 
-  #renderPrompt() {
-    const text = this.promptKind === 'id' ? IDENTIFICATION_PROMPT : MULTIPLE_CHOICE_PROMPT;
-    const area = this.root.querySelector('#ipr');
-    if (!area) return;
-    area.value = text;
-    this.root.querySelector('[data-copy]').dataset.copy = text;
-    this.root.querySelectorAll('[data-action=prompt]').forEach((b) => b.classList.toggle('p', b.dataset.kind === this.promptKind));
-  }
-
-  #renderParsed() {
-    const box = this.root.querySelector('#ires');
-    const btn = this.root.querySelector('[data-action=import]');
-    if (!box) return;
-    const { drafts, skipped, fatal } = this.parsed;
-    if (fatal) box.innerHTML = `<div class="res no" role="status">${esc(fatal)}</div>`;
-    else if (!drafts.length && !skipped.length) box.innerHTML = '<p class="mut">Cards you paste appear here before they are added.</p>';
-    else {
-      box.innerHTML = `<div class="res ${drafts.length ? 'ok' : 'no'}" role="status">${drafts.length} ${drafts.length === 1 ? 'card is' : 'cards are'} ready${skipped.length ? `. ${skipped.length} skipped: ${esc(skipped.slice(0, 4).join('; '))}${skipped.length > 4 ? '…' : ''}` : ''}</div>`
-        + (drafts.length ? `<ul class="imp-list">${drafts.slice(0, 4).map((d) => `<li><b>${esc(d.question)}</b><span class="mut">${d.choices ? `${d.choices.length} choices` : esc(d.answer)}</span></li>`).join('')}${drafts.length > 4 ? `<li class="mut">and ${drafts.length - 4} more</li>` : ''}</ul>` : '');
-    }
-    if (btn) { btn.disabled = !drafts.length; btn.textContent = drafts.length ? `Add ${drafts.length} ${drafts.length === 1 ? 'card' : 'cards'}` : 'Add cards'; }
-  }
-
   /* ---------- actions ---------- */
   async #save() {
     if (this.saving) return;
@@ -191,22 +160,6 @@ export class ComposerView extends View {
     if (el) el.textContent = `${n} ${n === 1 ? 'card' : 'cards'} in this deck`;
   }
 
-  async #import() {
-    const { drafts } = this.parsed;
-    if (!drafts.length || this.saving) return;
-    this.saving = true;
-    const btn = this.root.querySelector('[data-action=import]');
-    btn.disabled = true;
-    try {
-      await this.ctx.cards.add(this.deckId, drafts);
-      this.ctx.ui.toast.success(`Added ${drafts.length} ${drafts.length === 1 ? 'card' : 'cards'}`);
-      this.ctx.router.go(`/deck/${this.deckId}`);
-    } catch (e) {
-      this.ctx.ui.toast.error(messageOf(e));
-      btn.disabled = false;
-    } finally { this.saving = false; }
-  }
-
   /* ---------- template ---------- */
   template() {
     if (this.missing) return `${topbar()}${notFoundMarkup({ title: this.card ? 'Card not found' : 'Deck not found', message: 'It may have been deleted or moved.', compact: true })}`;
@@ -215,9 +168,8 @@ export class ComposerView extends View {
     const mc = this.kind === 'mc';
     return `${topbar({ back: true })}
       <div class="comp">
-        <header class="comp-head"><div><h1>${editing ? 'Edit card' : this.tab === 'import' ? 'Import JSON' : 'Add a card'}</h1><p class="mut" id="ccount"></p></div>
+        <header class="comp-head"><div><h1>${editing ? 'Edit card' : 'Add a card'}</h1><p class="mut" id="ccount"></p></div>
           <div class="deck-pick"><label for="cdeck">${editing ? 'Deck' : 'Adding to'}</label><select id="cdeck" data-input="deck">${deckOptions(lib, { selected: this.deckId, counts: false })}</select></div></header>
-        ${this.tab === 'import' ? this.#importPanel() : `
         <div class="comp-grid">
           <form class="comp-form" data-submit="save" novalidate>
             <div class="seg" role="group" aria-label="Card type"><button type="button" class="${mc ? '' : 'on'}" data-action="kind" data-kind="id" aria-pressed="${!mc}">Type the answer</button><button type="button" class="${mc ? 'on' : ''}" data-action="kind" data-kind="mc" aria-pressed="${mc}">Multiple choice</button></div>
@@ -245,27 +197,14 @@ export class ComposerView extends View {
             <div id="pv"></div>
             <div id="added" class="added"></div>
           </aside>
-        </div>`}
+        </div>
       </div>`;
-  }
-
-  #importPanel() {
-    return `<div class="imp">
-      <section class="imp-step"><h2>1. Get the prompt</h2><p class="mut">Copy a prompt, give it to an AI together with your notes, then paste the JSON it returns.</p>
-        <div class="row flush"><button class="btn p" data-action="prompt" data-kind="id">Identification prompt</button><button class="btn" data-action="prompt" data-kind="mc">Multiple choice prompt</button></div>
-        <textarea id="ipr" readonly class="mono"></textarea>
-        <div class="row"><button class="btn" data-copy="">${icon('copy', 18)}Copy prompt</button></div></section>
-      <section class="imp-step"><h2>2. Paste the JSON</h2>
-        <textarea id="ijs" data-input="json" class="mono" placeholder='{"cards":[{"question":"...","answer":"..."}]}'></textarea>
-        <div id="ires" aria-live="polite"></div>
-        <div class="row"><button class="btn p" data-action="import" disabled>Add cards</button><button class="btn" data-action="back">Cancel</button></div></section></div>`;
   }
 
   afterRender() {
     if (this.missing) return;
     this.#counter();
     this.#renderChips();
-    if (this.tab === 'import') { this.#renderPrompt(); this.#renderParsed(); return; }
     this.#renderChoices();
     this.#preview();
     this.#renderAdded();
