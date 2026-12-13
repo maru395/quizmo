@@ -56,7 +56,7 @@
     var b = document.getElementById('boot'); if (!b) return;
     b.classList.add('failed');
     var m = b.querySelector('.boot-msg');
-    if (m && !m.innerHTML) m.innerHTML = '<b>This is taking too long</b><span>Check your connection, then reload. If you opened index.html straight from a folder, run a local server instead (see deployment.md).</span><button class="btn" onclick="location.reload()">Reload</button>';
+    if (m && !m.innerHTML) m.innerHTML = '<b>This is taking too long</b><span>Check your connection, then reload.</span><button class="btn" onclick="location.reload()">Reload</button>';
   }, 12000);
 </script>
 
