@@ -5,13 +5,14 @@ import { messageOf } from '../../core/errors.js';
 /** Multi-step Magic Import that stays inside Quizmo's modal. */
 export function openMagicImport(ctx, deckId) {
   const { modal } = ctx.ui;
-  const state = { deckId, step: 0, file: null, url: '', notes: '', title: '', kind: 'id', parsed: { drafts: [], skipped: [], fatal: null }, busy: false, error: '' };
+  const state = { deckId, step: 0, file: null, url: '', notes: '', title: '', kind: 'id', parsed: { drafts: [], skipped: [], fatal: null }, showAllCards: false, busy: false, error: '' };
   const library = () => ctx.store.library;
   const clearError = () => { state.error = ''; modal.root.querySelector('[role="alert"]')?.remove(); };
   const preview = () => {
     const cards = state.parsed.drafts;
     if (!cards.length) return '<p class="mut">No cards to preview yet.</p>';
-    return `<div class="magic-card-list">${cards.slice(0, 6).map((c, i) => `<article class="magic-card"><small>Card ${i + 1}</small><b>${esc(c.question)}</b><p>${esc(c.answer)}</p>${c.choices ? `<ul>${c.choices.map((x) => `<li>${esc(x)}${x === c.answer ? ' ✓' : ''}</li>`).join('')}</ul>` : ''}</article>`).join('')}${cards.length > 6 ? `<p class="mut">And ${cards.length - 6} more</p>` : ''}</div>`;
+    const shown = state.showAllCards ? cards : cards.slice(0, 6);
+    return `<div class="magic-card-list">${shown.map((c, i) => `<article class="magic-card"><small>Card ${i + 1}</small><b>${esc(c.question)}</b><p>${esc(c.answer)}</p>${c.choices ? `<ul>${c.choices.map((x) => `<li>${esc(x)}${x === c.answer ? ' ✓' : ''}</li>`).join('')}</ul>` : ''}</article>`).join('')}</div>${cards.length > 6 ? `<button class="btn sm" data-action="toggleCards" aria-expanded="${state.showAllCards}">${state.showAllCards ? 'Show fewer cards' : `Show ${cards.length - 6} more cards`}</button>` : ''}`;
   };
   const render = () => {
     const steps = ['Add a reviewer', 'Check the notes', 'Choose a format', 'Review cards'];
@@ -36,10 +37,11 @@ export function openMagicImport(ctx, deckId) {
         previous: () => { state.step = Math.max(0, state.step - 1); state.error = ''; render(); },
         continue: () => { state.notes = modal.root.querySelector('#magic-notes')?.value || state.notes; state.step = 2; render(); },
         choose: (el) => { state.kind = el.dataset.kind; render(); },
+        toggleCards: () => { state.showAllCards = !state.showAllCards; render(); },
         generate: async () => {
           if (state.busy) return;
           state.busy = true; state.error = ''; render();
-          try { const raw = await ctx.magicImporter.makeCards({ notes: state.notes, kind: state.kind }); state.parsed = ctx.importer.parse(raw); if (!state.parsed.drafts.length) throw new Error(state.parsed.fatal || 'No valid cards were returned. Try editing the notes and generating again.'); state.step = 3; }
+          try { const raw = await ctx.magicImporter.makeCards({ notes: state.notes, kind: state.kind }); state.parsed = ctx.importer.parse(raw); if (!state.parsed.drafts.length) throw new Error(state.parsed.fatal || 'No valid cards were returned. Try editing the notes and generating again.'); state.showAllCards = false; state.step = 3; }
           catch (e) { state.error = messageOf(e); }
           finally { state.busy = false; render(); }
         },

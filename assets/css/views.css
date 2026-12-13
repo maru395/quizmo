@@ -437,3 +437,4 @@
 .btn.p:hover:not(:disabled){background:#b0d596;border-color:#b0d596}
 .box{border-radius:1rem;box-shadow:var(--pop)}
 @media(max-width:600px){.sum{grid-template-columns:repeat(3,minmax(0,1fr))}.sum div{padding-inline:.3rem}.jc{padding:.9rem}.panel,.panel-s,.comp-form{padding:1rem;border-radius:1rem}}
+.json-dialog .imp-list.expanded{max-height:none;overflow:visible}
