@@ -227,3 +227,39 @@
 @media(prefers-reduced-motion:reduce){.landing-features article,.feature-icon{transition:none}.landing-features article:hover .feature-icon{rotate:0deg;scale:1}}
 /* Round summaries keep long card questions inside the study column. */
 .study,.study .stage,.study .again{width:100%;min-width:0}.again ul{grid-template-columns:minmax(0,1fr)}.again li{width:100%;min-width:0}.again li span:first-child{flex:1 1 0%;min-width:0;white-space:normal;overflow-wrap:anywhere}.again li .stag{flex:none;white-space:nowrap}.dock{width:100%;min-width:0}
+
+/* Keep import previews and editor grids inside their available columns. */
+.comp,.comp-head,.comp-grid,.comp-form,.comp-side,.imp,.imp-step,.json-dialog,.json-dialog-step{width:100%;min-width:0;max-width:100%}
+.comp-grid{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+.comp-head>div:first-child,.dt-main,.share-hero>div,.prof-head>div{min-width:0}
+.deck-pick{flex:0 1 16rem}
+.imp-step textarea,.json-dialog textarea,.magic-dialog textarea{display:block;min-width:0;max-width:100%;box-sizing:border-box}
+.imp-list li{min-width:0;flex-wrap:wrap;align-items:flex-start}
+.imp-list b{flex:1 1 14rem;min-width:0;max-width:100%;overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere}
+.imp-list li>span{min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:normal}
+.weak li,.pv-opts li{min-width:0}
+.weak li span:first-child,.pv-opts li{overflow-wrap:anywhere}
+.weak li span:first-child{min-width:0;flex:1 1 auto;white-space:normal}
+.activity li{min-width:0;flex-wrap:wrap}
+.activity time{margin-left:auto}
+.landing-nav,.landing-footer{gap:1rem;flex-wrap:wrap}
+@media(max-width:900px){.comp-grid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:700px){
+  .comp-grid{grid-template-columns:minmax(0,1fr)}
+  .comp-head{align-items:stretch}
+  .deck-pick{flex:1 1 100%}
+  .imp-list li{display:grid;grid-template-columns:minmax(0,1fr);gap:.25rem}
+  .imp-list b{width:100%}
+  .imp-list li>span{width:100%}
+  .sum{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .sum div{min-width:0;overflow-wrap:anywhere}
+  .sum span{line-height:1.25}
+  .top{gap:.4rem}
+  .hearts{gap:0;flex:none}
+}
+@media(max-width:360px){
+  .top .ib{width:2.4rem;height:2.4rem}
+  .cnt{min-width:2.6rem;font-size:.8rem}
+  .hearts svg{width:15px;height:15px}
+  .sum{grid-template-columns:1fr}
+}
