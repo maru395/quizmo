@@ -119,6 +119,7 @@ mark{background:var(--ok-bg);color:var(--ok-ink);border:1px solid var(--ok-line)
 .ov[hidden]{display:none}
 .box{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-lg);padding:1.5rem;width:100%;max-width:30rem;box-shadow:var(--pop);margin-block:auto}
 .box.wide{max-width:36rem}
+.box.wide{max-height:calc(100dvh - 3rem);overflow:auto;overscroll-behavior:contain}
 .box:focus{outline:none}
 .box h2{font-size:1.3rem;margin-bottom:.75rem}
 .box>p{color:var(--ink2)}

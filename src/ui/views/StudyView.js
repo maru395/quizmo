@@ -107,7 +107,11 @@ export class StudyView extends View {
       if (!s.celebrated && s.sr + s.sw > 0) {
         s.celebrated = true;
         const fin = s.allMastered;
-        setTimeout(() => { this.ctx.fx.sound.play(fin ? 'master' : 'win'); const o = this.ctx.fx.particles.originOf('.rcard'); this.ctx.fx.particles.burst(o.x, o.y, fin ? 90 : 44); }, 90);
+        setTimeout(() => {
+          const o = this.ctx.fx.particles.originOf('.rcard');
+          if (fin) { this.ctx.fx.sound.play('complete'); this.ctx.fx.particles.confetti(o.x, o.y, 190); }
+          else { this.ctx.fx.sound.play('round'); this.ctx.fx.particles.burst(o.x, o.y, 48); }
+        }, 90);
       }
       return html;
     }
